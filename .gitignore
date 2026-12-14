@@ -1,0 +1,16 @@
+.DS_Store
+/sites/
+node_modules/
+.env*
+# Unused original design assets
+/art/1.woff2
+/art/Corinthia*
+/art/blue.png
+/art/green.png
+/art/logo/palette.png
+/art/orange.png
+/art/paint/blueINKING.PNG
+/art/palette.png
+/art/pink.png
+/art/purple.png
+/art/wordmark.png

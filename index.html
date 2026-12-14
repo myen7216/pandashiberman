@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" class="landing">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panda Shi Berman — Art Portfolio</title>
+  <script>
+    // Restore the chosen colours before the first paint.
+    try {
+      if(localStorage.getItem('pandaTheme') === 'dark') document.documentElement.dataset.theme = 'dark'
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="style.css?v=art-contacts">
+  <script defer src="artworks.js?v=dimensions"></script>
+  <script defer src="gallery.js?v=art-contacts"></script>
+  <script defer src="inspect.js"></script>
+</head>
+<body>
+  <nav id="entrance" aria-label="Choose an art collection" aria-busy="true">
+    <div id="landing-backdrop">
+      <img id="landing-art" src="art/background.png" alt="" fetchpriority="high">
+    </div>
+    <div class="board">
+      <img id="portfolio-title" src="art/portfolio-title.png" alt="Panda’s Portfolio">
+      <svg class="wood" viewBox="220 77 2022 1556" aria-hidden="true">
+        <image href="art/paint/palette.png" width="2420" height="1668"/>
+      </svg>
+      <a href="#all-works" aria-label="All Works" style="--x:77;--y:285;--w:188;--h:177">
+        <svg viewBox="-107 842 1092 1028" aria-hidden="true">
+          <image href="art/paint/whiteALLWORK.PNG" width="1668" height="2420" transform="rotate(20)"/>
+        </svg>
+      </a>
+      <a href="#inking" aria-label="Inking" style="--x:24;--y:91;--w:172;--h:182">
+        <svg viewBox="-82 910 884 939" aria-hidden="true">
+          <image href="art/paint/inking-blue.png" width="1668" height="2420" transform="rotate(19)"/>
+        </svg>
+      </a>
+      <a href="#still-life" aria-label="Still Life" style="--x:224;--y:60;--w:120;--h:193">
+        <svg viewBox="467 581 682 1092" aria-hidden="true">
+          <image href="art/paint/orangeSTILLLIFE.PNG" width="1668" height="2420" transform="rotate(-1)"/>
+        </svg>
+      </a>
+      <a href="#landscape" aria-label="Landscape" style="--x:403;--y:35;--w:183;--h:158">
+        <svg viewBox="280 664 1152 997" aria-hidden="true">
+          <image href="art/paint/greenLANDSCAPE.PNG" width="1668" height="2420"/>
+        </svg>
+      </a>
+      <a href="#abstract" aria-label="Abstract" style="--x:479;--y:167;--w:186;--h:160">
+        <svg viewBox="303 760 1151 992" aria-hidden="true">
+          <image href="art/paint/purpleABSTRACT.PNG" width="1668" height="2420"/>
+        </svg>
+      </a>
+      <a href="#wip" aria-label="WIP" style="--x:244;--y:370;--w:123;--h:172">
+        <svg viewBox="570 616 807 1127" aria-hidden="true">
+          <image href="art/paint/pinkWIP.PNG" width="1668" height="2420"/>
+        </svg>
+      </a>
+    </div>
+  </nav>
+  <header>
+    <span class="banner-art" aria-hidden="true"></span>
+    <div id="palette">
+      <button id="logo" aria-label="Browse by category" aria-controls="categories" aria-expanded="false"></button>
+      <h1 id="category">
+        <span class="swatch" aria-hidden="true"></span>
+        <span id="collection">All Works</span><sup id="count"></sup>
+      </h1>
+      <div id="categories" role="group" aria-label="Filter artworks" inert></div>
+    </div>
+    <button id="browse" class="wordmark" title="Return to the palette" aria-label="Panda Shi Berman">
+      <svg viewBox="0 0 1870 315" aria-hidden="true">
+        <image href="art/wordmark-orange.png" x="-70" y="-282" width="2048" height="2048"/>
+        <image href="art/wordmark-orange.png" x="-70" y="-282" width="2048" height="2048"/>
+      </svg>
+      <svg viewBox="0 0 1870 315" aria-hidden="true">
+        <image href="art/wordmark-orange.png" x="-120" y="-1295" width="2048" height="2048"/>
+        <image href="art/wordmark-orange.png" x="-120" y="-1295" width="2048" height="2048"/>
+      </svg>
+    </button>
+    <div class="display-controls">
+      <button id="view-toggle" aria-label="Switch to Single view" title="Switch to Single view">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="1"/>
+          <path d="M8.67 2v20M15.33 2v20M2 8.67h20M2 15.33h20"/>
+        </svg>
+      </button>
+      <button id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path class="moon" d="M21.4 13.5A9.5 9.5 0 0 1 10.5 2.6 9.5 9.5 0 1 0 21.4 13.5Z"/>
+          <g class="sun">
+            <circle cx="12" cy="12" r="5"/>
+            <path d="M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4.2 4.2 6 6M18 18l1.8 1.8M4.2 19.8 6 18M18 6l1.8-1.8"/>
+          </g>
+        </svg>
+      </button>
+    </div>
+  </header>
+  <main id="gallery">
+    <section class="grid" aria-label="Artworks"></section>
+  </main>
+  <footer aria-label="Contact">
+    <div id="marquee">
+      <div class="contacts">
+        <a class="email" data-cursor="Email ↗" href="mailto:pandashiberman@gmail.com">pandashiberman@gmail.com</a>
+        <a class="instagram" data-cursor="Instagram ↗" aria-label="Instagram, ladder.emoji" href="https://www.instagram.com/ladder.emoji/" target="_blank" rel="noopener noreferrer">ladder.emoji</a>
+      </div>
+    </div>
+  </footer>
+  <div id="cursor" aria-hidden="true">View ↗</div>
+  <dialog aria-labelledby="art-title">
+    <div class="toolbar">
+      <button id="close" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg> Close</button>
+      <span class="wordmark" role="img" aria-label="Panda Shi Berman"></span>
+    </div>
+    <article>
+      <button id="inspect" aria-label="Zoom into artwork" title="Zoom into artwork">
+        <img id="art-image" alt="">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10" cy="10" r="7.5"/><path d="M7 10h6M10 7v6M16 16l6 6"/>
+        </svg>
+      </button>
+      <div class="notes">
+        <h2 id="art-title"></h2>
+        <dl>
+          <dt>Date made</dt><dd id="created"></dd>
+          <dt>Materials</dt><dd id="materials"></dd>
+          <dt>Photographed</dt><dd id="photographed"></dd>
+        </dl>
+        <p id="description"></p>
+      </div>
+    </article>
+  </dialog>
+  <dialog id="viewer" aria-label="Inspect artwork">
+    <div class="toolbar">
+      <button id="return" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg> Back</button>
+      <span id="zoom-title"></span>
+      <div id="zoom-controls">
+        <button id="minus" aria-label="Zoom out">−</button>
+        <button id="fit" aria-label="Fit to screen" title="Fit to screen">100%</button>
+        <button id="plus" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+    <div id="stage"><img id="enlarged" alt="" draggable="false"></div>
+  </dialog>
+</body>
+</html>
