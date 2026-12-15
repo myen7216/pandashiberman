@@ -241,7 +241,7 @@ footer:focus-within .contacts a:focus-visible{outline-offset:-3px}
   body:has(.contacts .highlighted) #cursor{opacity:1}
 }
 
-/* Keep regular scrolling and native snap for non-swipe navigation. */
+/* Let the browser handle touch scrolling and snap to one full artwork. */
 html.single-view{scroll-padding-block:0 var(--footer)}
 @media(pointer:coarse){html.single-view{scroll-snap-type:y mandatory}}
 .single-view main{padding-top:0;padding-bottom:var(--footer)}
@@ -268,8 +268,7 @@ html.single-view{scroll-padding-block:0 var(--footer)}
     --single-visible-height:100dvh;
     scroll-padding:0
   }
-  html.single-view:is(.touch-paging,.crossing){scroll-snap-type:none}
-  .single-view #gallery{touch-action:pinch-zoom}
+  html.single-view.crossing{scroll-snap-type:none}
   .single-view #collection-intro,.single .work{height:var(--single-page-height)}
   .single-view #collection-intro{
     padding-bottom:calc(var(--footer) + var(--single-page-height) - var(--single-visible-height))

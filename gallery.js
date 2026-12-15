@@ -116,7 +116,6 @@ for(const paint of [...paints,brush]){
 }
 logo.append(mini)
 function setView(next){
-  resetTouchPaging()
   cancelSettle()
   clearHover()
   view = next
@@ -319,78 +318,6 @@ window.addEventListener('wheel',e=>{
   }
   scheduleSettle()
 },{passive:true})
-// Native touch momentum can keep an almost-centred painting untappable.
-// Track one page under the finger, then bring it to rest on release.
-let touchPage, touchTarget, touchFrame, suppressSwipeClick = false
-function resetTouchPaging(){
-  cancelAnimationFrame(touchFrame)
-  touchFrame = null
-  touchTarget = null
-  touchPage = null
-  root.classList.remove('touch-paging')
-}
-function snapTouchPage(index){
-  cancelAnimationFrame(touchFrame)
-  const item = singleItem(Math.max(0,Math.min(grid.children.length,index)))
-  const from = scrollY
-  touchTarget = from+item.getBoundingClientRect().top
-  root.classList.add('touch-paging')
-  const start = performance.now()
-  function settle(now){
-    const progress = reduced.matches ? 1 : Math.min(1,(now-start)/130)
-    window.scrollTo({top:from+(touchTarget-from)*(1-(1-progress)**3),behavior:'instant'})
-    if(progress<1) touchFrame = requestAnimationFrame(settle)
-    else resetTouchPaging()
-  }
-  touchFrame = requestAnimationFrame(settle)
-}
-gallery.addEventListener('pointerdown',event=>{
-  if(event.pointerType!=='touch' || !event.isPrimary || !touchScroll.matches || view!=='single' || modal.open) return
-  suppressSwipeClick = false
-  if(touchTarget!==null) window.scrollTo({top:touchTarget,behavior:'instant'})
-  resetTouchPaging()
-  touchPage = {id:event.pointerId,y:event.clientY,x:event.clientX,from:scrollY,
-    page:Math.round(singlePage()),started:event.timeStamp,dragging:false}
-})
-gallery.addEventListener('pointermove',event=>{
-  const swipe = touchPage
-  if(!swipe || swipe.id!==event.pointerId) return
-  const delta = swipe.y-event.clientY
-  if(!swipe.dragging){
-    if(Math.abs(delta)<8 || Math.abs(delta)<Math.abs(event.clientX-swipe.x)) return
-    swipe.dragging = true
-    gallery.setPointerCapture(event.pointerId)
-    root.classList.add('touch-paging')
-  }
-  const step = grid.firstElementChild.offsetHeight
-  const distance = Math.max(-step,Math.min(step,delta))
-  window.scrollTo({top:swipe.from+distance,behavior:'instant'})
-})
-gallery.addEventListener('pointerup',event=>{
-  const swipe = touchPage
-  if(!swipe || swipe.id!==event.pointerId) return
-  touchPage = null
-  if(!swipe.dragging) return
-  suppressSwipeClick = true
-  const delta = swipe.y-event.clientY
-  const threshold = event.timeStamp-swipe.started<240 ? 28 : 64
-  snapTouchPage(swipe.page+(Math.abs(delta)>=threshold ? Math.sign(delta) : 0))
-})
-function cancelTouchGesture(event){
-  if(touchPage?.id===event.pointerId) resetTouchPaging()
-}
-gallery.addEventListener('pointercancel',cancelTouchGesture)
-gallery.addEventListener('lostpointercapture',event=>{
-  if(event.target===gallery) cancelTouchGesture(event)
-})
-gallery.addEventListener('click',event=>{
-  if(suppressSwipeClick && event.detail){
-    suppressSwipeClick = false
-    event.preventDefault()
-    event.stopPropagation()
-  }
-},true)
-
 let galleryWidth = innerWidth, galleryHeight = innerHeight
 window.addEventListener('scroll',()=>{
   if(gallery.hidden || !entrance.hidden || view!=='single' || modal.open || touchScroll.matches ||
@@ -612,7 +539,6 @@ modal.oncancel = e => { e.preventDefault();dismiss() }
 let stopTransition
 function route(animate=true){
   stopTransition?.()
-  resetTouchPaging()
   const category = collections.find(({slug})=>location.hash===`#${slug}`)
   const wasArtist = !artist.hidden
   const about = location.hash==='#about'
@@ -705,9 +631,9 @@ function route(animate=true){
   }
 }
 $('#see-gallery').onclick = () => {
-  if(view==='single' && touchScroll.matches) return snapTouchPage(1)
   const target = view==='single' ? grid.firstElementChild : grid
-  target?.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'})
+  const instant = reduced.matches || (view==='single' && touchScroll.matches)
+  target?.scrollIntoView({block:'start',behavior:instant?'instant':'smooth'})
 }
 logo.onclick = () => {
   history.pushState(null,'',location.pathname+location.search)
