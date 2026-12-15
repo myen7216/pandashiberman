@@ -53,7 +53,7 @@
   }
 
   document.querySelector('#inspect').onclick = async () => {
-    if(!source.naturalWidth) return
+    if(!source.naturalWidth || source.closest('dialog').classList.contains('closing')) return
     image.src = source.src
     image.alt = source.alt
     viewer.querySelector('#zoom-title').textContent = source.alt
@@ -75,7 +75,8 @@
       } catch { /* The regular artwork remains available offline. */ }
     }
   }
-  viewer.querySelector('#return').onclick = () => viewer.close()
+  viewer.querySelector('#return').onclick = () => closeDialog(viewer)
+  viewer.oncancel = e => { e.preventDefault();closeDialog(viewer) }
   viewer.onclose = () => {
     pointers.clear()
     image.removeAttribute('src')

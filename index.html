@@ -10,55 +10,54 @@
       if(localStorage.getItem('pandaTheme') === 'dark') document.documentElement.dataset.theme = 'dark'
     } catch {}
   </script>
-  <link rel="preload" as="image" href="art/still-life-title.png">
-  <link rel="stylesheet" href="style.css?v=touch-feedback">
-  <script defer src="artworks.js?v=dimensions"></script>
-  <script defer src="gallery.js?v=touch-feedback"></script>
-  <script defer src="inspect.js"></script>
+  <link rel="stylesheet" href="style.css?v=bf679a17b425">
+  <script defer src="artworks.js?v=6a64dead47b3"></script>
+  <script defer src="gallery.js?v=b3cb22e3c702"></script>
+  <script defer src="inspect.js?v=7e13e43e594c"></script>
 </head>
 <body>
-  <nav id="entrance" aria-label="Choose an art collection" aria-busy="true">
+  <nav id="entrance" aria-label="Choose an art collection">
     <div id="landing-backdrop">
-      <img id="landing-art" src="art/background.png" alt="" fetchpriority="high">
+      <img id="landing-art" src="art/background.webp" alt="" fetchpriority="high" decoding="async">
     </div>
     <div class="board">
-      <img id="portfolio-title" src="art/portfolio-title.png" alt="Panda’s Portfolio">
+      <img id="portfolio-title" src="art/portfolio-title.webp" alt="Panda’s Portfolio" decoding="async">
       <svg class="wood" viewBox="220 77 2022 1556" aria-hidden="true">
-        <image href="art/paint/palette.png" width="2420" height="1668"/>
+        <image href="art/paint/palette.webp" width="2420" height="1668"/>
       </svg>
       <a href="#all-works" aria-label="All Works" style="--x:77;--y:285;--w:188;--h:177">
         <svg viewBox="-107 842 1092 1028" aria-hidden="true">
-          <image href="art/paint/whiteALLWORK.PNG" width="1668" height="2420" transform="rotate(20)"/>
+          <image href="art/paint/whiteALLWORK.webp" width="1668" height="2420" transform="rotate(20)"/>
         </svg>
       </a>
       <a href="#inking" aria-label="Inking" style="--x:24;--y:91;--w:172;--h:182">
         <svg viewBox="-82 910 884 939" aria-hidden="true">
-          <image href="art/paint/inking-blue.png" width="1668" height="2420" transform="rotate(19)"/>
+          <image href="art/paint/inking-blue.webp" width="1668" height="2420" transform="rotate(19)"/>
         </svg>
       </a>
       <a href="#still-life" aria-label="Still Life" style="--x:224;--y:60;--w:120;--h:193">
         <svg viewBox="467 581 682 1092" aria-hidden="true">
-          <image href="art/paint/orangeSTILLLIFE.PNG" width="1668" height="2420" transform="rotate(-1)"/>
+          <image href="art/paint/orangeSTILLLIFE.webp" width="1668" height="2420" transform="rotate(-1)"/>
         </svg>
       </a>
       <a href="#landscape" aria-label="Landscape" style="--x:403;--y:35;--w:183;--h:158">
         <svg viewBox="280 664 1152 997" aria-hidden="true">
-          <image href="art/paint/greenLANDSCAPE.PNG" width="1668" height="2420"/>
+          <image href="art/paint/greenLANDSCAPE.webp" width="1668" height="2420"/>
         </svg>
       </a>
       <a href="#abstract" aria-label="Abstract" style="--x:479;--y:167;--w:186;--h:160">
         <svg viewBox="303 760 1151 992" aria-hidden="true">
-          <image href="art/paint/purpleABSTRACT.PNG" width="1668" height="2420"/>
+          <image href="art/paint/purpleABSTRACT.webp" width="1668" height="2420"/>
         </svg>
       </a>
       <a href="#wip" aria-label="Work in Progress" style="--x:244;--y:370;--w:123;--h:172">
         <svg viewBox="570 616 807 1127" aria-hidden="true">
-          <image href="art/paint/pinkWIP.PNG" width="1668" height="2420"/>
+          <image href="art/paint/pinkWIP.webp" width="1668" height="2420"/>
         </svg>
       </a>
       <a id="brush" href="#about" aria-label="About the artist" style="--x:181;--y:249;--w:546;--h:243">
         <svg viewBox="330 470 1730 770" aria-hidden="true">
-          <image href="art/about-brush.png" width="2420" height="1668"/>
+          <image href="art/about-brush.webp" width="2420" height="1668"/>
         </svg>
       </a>
     </div>
@@ -68,12 +67,12 @@
     <button id="logo" aria-label="Return to the palette" title="Return to the palette"></button>
     <a id="browse" href="#about" class="wordmark" title="About the artist" aria-label="Panda Shi Berman — About the artist">
       <svg viewBox="0 0 1870 315" aria-hidden="true">
-        <image href="art/wordmark-orange.png" x="-70" y="-282" width="2048" height="2048"/>
-        <image href="art/wordmark-orange.png" x="-70" y="-282" width="2048" height="2048"/>
+        <image href="art/wordmark-orange.webp" x="-70" y="-282" width="2048" height="2048"/>
+        <image href="art/wordmark-orange.webp" x="-70" y="-282" width="2048" height="2048"/>
       </svg>
       <svg viewBox="0 0 1870 315" aria-hidden="true">
-        <image href="art/wordmark-orange.png" x="-120" y="-1295" width="2048" height="2048"/>
-        <image href="art/wordmark-orange.png" x="-120" y="-1295" width="2048" height="2048"/>
+        <image href="art/wordmark-orange.webp" x="-120" y="-1295" width="2048" height="2048"/>
+        <image href="art/wordmark-orange.webp" x="-120" y="-1295" width="2048" height="2048"/>
       </svg>
     </a>
     <a id="back-gallery" href="#all-works" hidden>Back to gallery</a>
@@ -108,7 +107,7 @@
   <main id="artist" hidden>
     <h1 class="wordmark" aria-label="Panda Shi Berman"></h1>
     <div class="artist-story">
-      <img src="art/5992.jpg" alt="Brushes and mixed paint surrounding a night scene on Panda’s studio table" loading="lazy">
+      <img src="art/preview/5992-960.webp" decoding="async" alt="Brushes and mixed paint surrounding a night scene on Panda’s studio table" loading="lazy">
       <div>
         <h2>About the artist</h2>
         <p>Panda Shi Berman draws, paints and makes prints. Her subjects range from objects on the kitchen table to the creatures that turn up in her sketchbooks.</p>
@@ -129,7 +128,7 @@
   <dialog aria-labelledby="art-title">
     <div class="toolbar">
       <button id="close" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg> Close</button>
-      <span class="wordmark" role="img" aria-label="Panda Shi Berman"></span>
+      <a class="wordmark" href="#about" title="About the artist" aria-label="Panda Shi Berman — About the artist"></a>
     </div>
     <article>
       <button id="inspect" aria-label="Zoom into artwork" title="Zoom into artwork">

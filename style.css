@@ -26,7 +26,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
 .banner-art{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;background:var(--paper)}
 .banner-art::before{
   content:"";position:absolute;inset:0;
-  background:url(art/background.png) center / cover no-repeat;
+  background:url(art/background.webp) center / cover no-repeat;
   opacity:.62;transition:opacity .2s ease-in-out
 }
 :root[data-theme="dark"] .banner-art::before{opacity:.48}
@@ -97,7 +97,6 @@ html.landing,html.crossing{overflow:hidden}
   position:absolute;width:170.2%;height:auto;left:-37.4%;top:-39%;
   pointer-events:none
 }
-#entrance[aria-busy=true] .board{opacity:0;visibility:hidden}
 .board svg{display:block;overflow:hidden;width:100%;height:100%;pointer-events:none}
 .board :is(a,span){
   position:absolute;left:calc(var(--x) / 725 * 100%);top:calc(var(--y) / 558 * 100%);
@@ -144,7 +143,7 @@ footer{
 /* Use the hand-drawn silhouettes in the top row of the supplied sprite. */
 .contacts a::before{
   content:"";width:.9em;height:.9em;background:currentColor;
-  mask:url(art/instaemail.png) var(--icon-x) 7.71% / 318.42% 219.47% no-repeat
+  mask:url(art/instaemail.webp) var(--icon-x) 7.71% / 318.42% 219.47% no-repeat
 }
 .email{--icon-x:86.99%}
 .instagram{--icon-x:21.69%}
@@ -211,9 +210,13 @@ dialog{
   width:100%;max-width:none;height:calc(100dvh - var(--footer));max-height:none;
   padding:0;overscroll-behavior:contain
 }
-dialog[open]>:is(.toolbar,article,#stage){animation:open .36s var(--ease)}
+dialog[open]{animation:blend-paper .36s ease-out}
+dialog[open]>:is(.toolbar,#stage),dialog[open] :is(.notes,#inspect .icon){
+  animation:blend-details .32s ease-out .1s backwards
+}
 dialog::backdrop{background:transparent}
-@keyframes open{from{opacity:0;translate:0 12px}}
+@keyframes blend-paper{from{background-color:transparent}}
+@keyframes blend-details{from{opacity:0}}
 .toolbar{position:sticky;top:0;background:var(--paper);justify-content:center;font-size:17px}
 .toolbar .wordmark{width:min(224px,calc(var(--bar) * 3),50vw)}
 #close{position:absolute;left:var(--edge);padding:8px 0;gap:5px;font-size:15px;transition:scale .24s var(--ease)}
@@ -298,8 +301,8 @@ dd{margin:0}
   .contacts[aria-hidden]{display:none}
 }
 
-#browse{display:flex;transition:scale .25s var(--ease)}
-#browse:hover{scale:1.05}
+#browse,.toolbar .wordmark{display:flex;transition:scale .25s var(--ease)}
+#browse:hover,.toolbar .wordmark:hover{scale:1.05}
 #back-gallery{justify-self:center;white-space:nowrap}
 #back-gallery:hover,.artist-story a{text-decoration:underline;text-underline-offset:.22em}
 #gallery{padding-top:0}
@@ -367,14 +370,14 @@ dd{margin:0}
 #collection-intro[data-collection="still-life"] h1{padding:0}
 #collection-intro[data-collection="still-life"] h1 span{
   display:block;width:min(78vw,72dvh,780px);aspect-ratio:2100/650;
-  background:url(art/still-life-title.png) 45% 44% / 115.24% auto no-repeat;
+  background:url(art/still-life-title.webp) 45% 44% / 115.24% auto no-repeat;
   font-size:0
 }
 :root[data-theme="dark"] #collection-intro[data-collection="still-life"] h1 span{filter:brightness(1.45)}
 .paint-curtain{position:fixed;inset:0;width:100%;height:100%;z-index:20}
 
-html{scrollbar-width:none}
-html::-webkit-scrollbar{display:none}
+html,dialog{scrollbar-width:none}
+html::-webkit-scrollbar,dialog::-webkit-scrollbar{display:none;width:0;height:0}
 #brush,.mini-brush{
   rotate:3.6deg;
   clip-path:polygon(0 0,15% 0,100% 85%,100% 100%,92% 100%,0 12%)

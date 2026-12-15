@@ -128,11 +128,6 @@ const logo = $('#logo')
 const entrance = $('#entrance')
 const board = entrance.querySelector('.board')
 const paints = categories.map(category=>board.querySelector('a[aria-label="'+category.name+'"]'))
-// Reveal the board and the hand lettering together on the first visit.
-const layers = [$('#landing-art'),$('#portfolio-title'),...board.querySelectorAll('image')]
-Promise.allSettled(layers.map(image=>image.decode?.())).then(()=>{
-  entrance.removeAttribute('aria-busy')
-})
 // Reuse the exact same artwork in the header, without nesting links in a button.
 const mini = document.createElement('span')
 mini.className = 'board'
@@ -151,6 +146,7 @@ function setView(next){
   view = next
   grid.className = view
   document.documentElement.classList.toggle('single-view',view==='single')
+  for(const thumbnail of grid.querySelectorAll('img')) sizeThumbnail(thumbnail)
   const label = view==='grid' ? 'Switch to Single view' : 'Switch to Grid view'
   toggle.title = label
   toggle.setAttribute('aria-label',label)
@@ -176,7 +172,13 @@ function animateView(active, tiles, singleRect){
   const box = r => ({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
   for(const {work,rect} of tiles){
     const tile = work.cloneNode(true)
-    tile.querySelector('img').loading = 'eager'
+    const thumbnail = tile.querySelector('img')
+    const visibleSrc = work.querySelector('img').currentSrc
+    if(visibleSrc){
+      thumbnail.removeAttribute('srcset')
+      thumbnail.src = visibleSrc
+    }
+    thumbnail.loading = 'eager'
     Object.assign(tile.style,box(rect))
     layer.append(tile)
     if(work!==active){
@@ -233,6 +235,13 @@ toggle.onclick = () => {
   animateView(active,entering?tiles:visible(),entering?preview.getBoundingClientRect():before)
 }
 
+function sizeThumbnail(image){
+  const ratio = Number(image.getAttribute('width')) / Number(image.getAttribute('height'))
+  image.sizes = view==='single'
+    ? `min(92vw, calc((100vh - 190px) * ${ratio}))`
+    : `(max-width: 760px) ${Math.max(45,49*ratio)}vw, ${Math.max(30,27*ratio)}vw`
+}
+
 function show(){
   endViewMotion()
   lastSingle = null
@@ -250,10 +259,21 @@ function show(){
     b.dataset.id = work.id
     b.style.setProperty('--ratio',work.width/work.height)
     b.setAttribute('aria-label',work.title)
-    b.innerHTML = '<span class="frame"><span class="preview"><img width="'+work.width+'" height="'+work.height+'" loading="'+(i<6?'eager':'lazy')+'" src="art/'+work.id+'.jpg" alt=""></span>'+
+    b.innerHTML = '<span class="frame"><span class="preview"><img alt=""></span>'+
       '<span class="caption"><span class="number">'+pad(i+1)+'.</span><span class="meta"><b></b></span></span></span>'
     b.querySelector('b').textContent = work.title
-    b.onclick = () => detail(work)
+    const thumbnail = b.querySelector('img')
+    thumbnail.width = work.width
+    thumbnail.height = work.height
+    thumbnail.loading = 'lazy'
+    thumbnail.decoding = 'async'
+    sizeThumbnail(thumbnail)
+    const previews = [480,960].filter(width=>width<work.width)
+      .map(width=>`art/preview/${work.id}-${width}.webp ${width}w`)
+    const original = `art/${work.id}.jpg`
+    if(previews.length) thumbnail.srcset = [...previews,`${original} ${work.width}w`].join(', ')
+    thumbnail.src = original
+    b.onclick = () => detail(work,b)
     return b
   }))
   singleAnchor = intro
@@ -335,7 +355,7 @@ function clearHover(){
   candidate = null
 }
 function highlightAtPointer(){
-  if(!mouse || view!=='grid' || modal.open || grid.classList.contains('scrolling')) return
+  if(!entrance.hidden || !mouse || view!=='grid' || modal.open || grid.classList.contains('scrolling')) return
   const work = document.elementFromPoint(mouse.x,mouse.y)?.closest('.work')
   if(work===candidate) return
   clearHover()
@@ -440,11 +460,51 @@ function positionLabel(x,y,link){
 }
 grid.onpointermove = e => positionLabel(e.clientX,e.clientY)
 
-function detail(work){
+// Reconstruct the visible grid crop on the full image, then open it out
+// as the painting travels to its final position without stretching.
+let activeTile
+function blendArtwork(tile,image,returning=false){
+  // Start an interrupted opening from its current crop, but measure the
+  // destination without transforms in case the viewport or dialog scrolled.
+  const style = getComputedStyle(image)
+  const full = {transform:style.transform,clipPath:style.clipPath==='none'?'inset(0px)':style.clipPath}
+  for(const animation of image.getAnimations()) animation.cancel()
+  const thumb = tile.querySelector('img')
+  const frame = tile.querySelector('.preview').getBoundingClientRect()
+  const source = thumb.getBoundingClientRect()
+  const dest = image.getBoundingClientRect()
+  if(!dest.width || !dest.height || !source.width) return
+  const fit = getComputedStyle(thumb).objectFit==='cover' ? Math.max : Math.min
+  const scale = fit(source.width/dest.width,source.height/dest.height)
+  const dx = source.x+source.width/2, dy = source.y+source.height/2
+  const inset = (length,edge) => Math.max(0,length/2-edge/scale)+'px'
+  const crop = [inset(dest.height,dy-frame.top),inset(dest.width,frame.right-dx),
+    inset(dest.height,frame.bottom-dy),inset(dest.width,dx-frame.left)]
+  const x = dx-dest.left-dest.width/2, y = dy-dest.top-dest.height/2
+  const small = {
+    transform:`translate(${x}px,${y}px) scale(${scale})`,
+    clipPath:`inset(${crop.join(' ')})`
+  }
+  const timing = {duration:470,easing:'cubic-bezier(.32,0,.14,1)'}
+  thumb.animate([{opacity:0},{opacity:0}],timing)
+  return image.animate(returning ? [full,small] : [small,full],timing)
+}
+
+function detail(work,tile){
+  activeTile = tile
   cancelSettle()
   clearHover()
   const image = $('#art-image')
-  image.src = 'art/'+work.id+'.jpg'
+  const thumb = tile.querySelector('img')
+  const fullSize = new URL(thumb.src,location.href).href
+  image.src = thumb.currentSrc || fullSize
+  if(image.src!==fullSize){
+    const original = new Image()
+    original.src = fullSize
+    original.decode().then(()=>{
+      if(activeTile===tile && modal.open && !modal.classList.contains('closing')) image.src = fullSize
+    }).catch(()=>{})
+  }
   image.dataset.id = work.id
   image.alt = work.title
   $('#art-title').textContent = work.title
@@ -454,16 +514,31 @@ function detail(work){
   $('#description').textContent = work.description
   modal.showModal()
   modal.scrollTop = 0
+  if(!reduced.matches) blendArtwork(tile,image)
 }
 
-async function dismiss(){
-  if(modal.classList.contains('closing')) return
-  modal.classList.add('closing')
-  if(!reduced.matches){
-    await modal.animate({opacity:[1,0]},{duration:200,easing:'ease-in'}).finished
-  }
-  modal.close()
-  modal.classList.remove('closing')
+// Fade only the dialog surface and controls so the moving artwork and
+// the shared contact strip stay opaque throughout the handoff.
+async function closeDialog(dialog,glide){
+  if(!dialog.open || dialog.classList.contains('closing')) return
+  if(reduced.matches) return dialog.close()
+  dialog.classList.add('closing')
+  const motion = glide?.()
+  const duration = motion ? 380 : 230
+  const timing = {duration,easing:'ease-in-out',fill:'forwards'}
+  const paper = dialog.animate([
+    {backgroundColor:getComputedStyle(dialog).backgroundColor},{backgroundColor:'transparent'}
+  ],timing)
+  const controls = [...dialog.querySelectorAll('.toolbar,.notes,#inspect .icon,#stage')].map(el=>
+    el.animate([{opacity:getComputedStyle(el).opacity},{opacity:0}],{...timing,duration:230}))
+  await (motion || paper).finished
+  dialog.close()
+  paper.cancel()
+  controls.forEach(animation=>animation.cancel())
+  dialog.classList.remove('closing')
+}
+function dismiss(){
+  return closeDialog(modal,()=>blendArtwork(activeTile,$('#art-image'),true))
 }
 $('#close').onclick = dismiss
 modal.oncancel = e => { e.preventDefault();dismiss() }
@@ -572,13 +647,13 @@ function rollBrush(finish){
   document.body.append(roll)
   brush.style.visibility = 'hidden'
   const x = box.x+box.width/2, y = box.y+box.height/2
-  const upright = (dx,angle=66) => `translate(${dx-x}px,${innerHeight/2-y}px) rotate(${angle}deg) scale(${innerHeight/width})`
+  const upright = dx => `translate(${dx-x}px,${innerHeight/2-y}px) rotate(66deg) scale(${innerHeight/width})`
   const timing = {duration:820,fill:'both'}
   const flight = roll.animate([
     {transform:'rotate(3.6deg)',easing:'ease-in-out'},
     {transform:upright(0),offset:.38},
-    {transform:upright(innerWidth),opacity:1,offset:.9},
-    {transform:upright(innerWidth*1.2,145),opacity:0}
+    {transform:upright(innerWidth),offset:.9},
+    {transform:upright(innerWidth+Math.max(innerWidth*.1923,innerHeight*.1))}
   ],timing)
   const wipe = entrance.animate([
     {clipPath:'inset(0 0 0 0)',offset:.38},
@@ -607,9 +682,10 @@ function route(animate=true){
   cancelSettle()
   endViewMotion()
   clearHover()
-  document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close())
+  const sourceName = modal.open ? modal.querySelector('.wordmark') : $('#browse')
   const nameFrom = !wasHome && animate && !reduced.matches && (about || (wasArtist && category))
-    ? (about ? $('#browse') : artist.querySelector('.wordmark')).getBoundingClientRect() : null
+    ? (about ? sourceName : artist.querySelector('.wordmark')).getBoundingClientRect() : null
+  document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close())
   entrance.hidden = false
   root.classList.remove('landing')
   gallery.hidden = showArtist
