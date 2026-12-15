@@ -62,6 +62,9 @@ html.landing,html.crossing{overflow:hidden}
 #landing-art{display:block;width:100%;height:100%;object-fit:cover}
 @media(prefers-reduced-motion:no-preference){
   #landing-art{animation:paint-drift 12s ease-in-out infinite}
+  /* Avoid running two sets of full-width background animations during a wipe. */
+  .crossing #landing-art,.crossing #landing-backdrop::before,.crossing #landing-backdrop::after,
+  .landing .banner-art::before,.crossing .banner-art::before{animation-play-state:paused}
   /* Soft pools of colour rise and dissolve at different speeds over the painting. */
   #landing-backdrop::before,#landing-backdrop::after{
     content:"";position:absolute;z-index:1;width:85%;height:100%;
@@ -226,16 +229,18 @@ html.single-view{scroll-padding-block:0 var(--footer)}
 .view-motion .frame,.view-motion .preview,.grid.view-motion .work img{height:100%}
 html:has(dialog[open]){overflow:hidden}
 dialog{
-  position:fixed;inset:0 0 auto;margin:0;color:inherit;background:var(--paper);border:none;
+  position:fixed;inset:0 0 auto;margin:0;color:inherit;background:transparent;border:none;
   width:100%;max-width:none;height:calc(100dvh - var(--footer));max-height:none;
   padding:0;overscroll-behavior:contain
 }
-dialog[open]{animation:blend-paper .36s ease-out}
+.dialog-surface{
+  position:fixed;inset:0 0 var(--footer);z-index:-1;pointer-events:none;background:var(--paper);will-change:opacity
+}
+dialog[open]>.dialog-surface{animation:blend-details .28s ease-out}
 dialog[open]>:is(.toolbar,#stage),dialog[open] :is(.notes,#inspect .icon){
-  animation:blend-details .32s ease-out .1s backwards
+  animation:blend-details .26s ease-out .06s backwards
 }
 dialog::backdrop{background:transparent}
-@keyframes blend-paper{from{background-color:transparent}}
 @keyframes blend-details{from{opacity:0}}
 .toolbar{position:sticky;top:0;background:var(--paper);justify-content:center;font-size:17px}
 .toolbar .wordmark{width:min(224px,calc(var(--bar) * 3),50vw)}

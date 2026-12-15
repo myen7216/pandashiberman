@@ -167,7 +167,7 @@ function animateView(active, tiles, singleRect){
   layer.inert = true
   document.body.append(layer)
   const entering = view==='single'
-  const timing = {duration:460, easing:'cubic-bezier(.22,.72,.15,1)', fill:'both'}
+  const timing = {duration:360, easing:'cubic-bezier(.22,.72,.15,1)', fill:'both'}
   const frames = (small,large) => entering ? [small,large] : [large,small]
   const box = r => ({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
   for(const {work,rect} of tiles){
@@ -183,12 +183,23 @@ function animateView(active, tiles, singleRect){
     layer.append(tile)
     if(work!==active){
       tile.animate(frames({opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.92)'}),{
-        ...timing,duration:entering?200:310,delay:entering?0:110
+        ...timing,duration:entering?170:245,delay:entering?0:80
       })
       continue
     }
     tile.style.zIndex = 1
-    const motion = tile.animate(frames(box(rect),box(singleRect)),timing)
+    tile.style.transformOrigin = '0 0'
+    const destination = entering ? singleRect : rect
+    const origin = entering ? rect : singleRect
+    Object.assign(tile.style,box(destination))
+    const dx = origin.left-destination.left
+    const dy = origin.top-destination.top
+    const sx = origin.width/destination.width
+    const sy = origin.height/destination.height
+    const motion = tile.animate([
+      {transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},
+      {transform:'none'}
+    ],timing)
     motion.onfinish = () => {
       if(viewLayer===layer) endViewMotion()
     }
@@ -485,12 +496,13 @@ function blendArtwork(tile,image,returning=false){
     transform:`translate(${x}px,${y}px) scale(${scale})`,
     clipPath:`inset(${crop.join(' ')})`
   }
-  const timing = {duration:470,easing:'cubic-bezier(.32,0,.14,1)'}
+  const timing = {duration:370,easing:'cubic-bezier(.32,0,.14,1)'}
   thumb.animate([{opacity:0},{opacity:0}],timing)
   return image.animate(returning ? [full,small] : [small,full],timing)
 }
 
 function detail(work,tile){
+  modal.classList.remove('closing')
   activeTile = tile
   cancelSettle()
   clearHover()
@@ -498,13 +510,6 @@ function detail(work,tile){
   const thumb = tile.querySelector('img')
   const fullSize = new URL(thumb.src,location.href).href
   image.src = thumb.currentSrc || fullSize
-  if(image.src!==fullSize){
-    const original = new Image()
-    original.src = fullSize
-    original.decode().then(()=>{
-      if(activeTile===tile && modal.open && !modal.classList.contains('closing')) image.src = fullSize
-    }).catch(()=>{})
-  }
   image.dataset.id = work.id
   image.alt = work.title
   $('#art-title').textContent = work.title
@@ -514,7 +519,15 @@ function detail(work,tile){
   $('#description').textContent = work.description
   modal.showModal()
   modal.scrollTop = 0
-  if(!reduced.matches) blendArtwork(tile,image)
+  const glide = reduced.matches ? null : blendArtwork(tile,image)
+  if(image.src!==fullSize){
+    const original = new Image()
+    original.src = fullSize
+    // Keep the same decoded pixels visible until the artwork lands.
+    Promise.all([original.decode(),glide?.finished]).then(()=>{
+      if(activeTile===tile && modal.open && !modal.classList.contains('closing')) image.src = fullSize
+    }).catch(()=>{})
+  }
 }
 
 // Fade only the dialog surface and controls so the moving artwork and
@@ -524,18 +537,22 @@ async function closeDialog(dialog,glide){
   if(reduced.matches) return dialog.close()
   dialog.classList.add('closing')
   const motion = glide?.()
-  const duration = motion ? 380 : 230
+  const duration = motion ? 300 : 190
   const timing = {duration,easing:'ease-in-out',fill:'forwards'}
-  const paper = dialog.animate([
-    {backgroundColor:getComputedStyle(dialog).backgroundColor},{backgroundColor:'transparent'}
-  ],timing)
+  const surface = dialog.querySelector('.dialog-surface')
+  const paper = surface.animate([{opacity:getComputedStyle(surface).opacity},{opacity:0}],timing)
   const controls = [...dialog.querySelectorAll('.toolbar,.notes,#inspect .icon,#stage')].map(el=>
-    el.animate([{opacity:getComputedStyle(el).opacity},{opacity:0}],{...timing,duration:230}))
-  await (motion || paper).finished
-  dialog.close()
-  paper.cancel()
-  controls.forEach(animation=>animation.cancel())
-  dialog.classList.remove('closing')
+    el.animate([{opacity:getComputedStyle(el).opacity},{opacity:0}],{...timing,duration:190}))
+  try{
+    await (motion || paper).finished
+    if(dialog.classList.contains('closing')) dialog.close()
+  }catch{
+    // Navigation may cancel the glide by opening a new piece.
+  }finally{
+    paper.cancel()
+    controls.forEach(animation=>animation.cancel())
+    if(!dialog.open) dialog.classList.remove('closing')
+  }
 }
 function dismiss(){
   return closeDialog(modal,()=>blendArtwork(activeTile,$('#art-image'),true))
@@ -551,7 +568,9 @@ function paintOver(colour, uncover, finish){
   canvas.setAttribute('aria-hidden','true')
   const ctx = canvas.getContext('2d')
   if(!ctx){uncover();finish();return null}
-  const scale = Math.min(devicePixelRatio,1600/Math.max(innerWidth,innerHeight))
+  // The paint has soft texture. A smaller backing buffer keeps the
+  // full-screen redraws affordable on high-density screens.
+  const scale = Math.min(devicePixelRatio,900/Math.max(innerWidth,innerHeight))
   const w = canvas.width = Math.round(innerWidth*scale)
   const h = canvas.height = Math.round(innerHeight*scale)
   const count = 2
@@ -608,25 +627,40 @@ function paintOver(colour, uncover, finish){
     }
   }
   document.body.append(canvas)
-  let frame, covered = false
-  const paintMs = 460, wipeStart = paintMs + 50, wipeMs = 380
-  const start = performance.now()
+  const painted = document.createElement('canvas')
+  painted.width = w
+  painted.height = h
+  const paintedContext = painted.getContext('2d')
+  let frame, start, covered = false
+  const paintMs = 360, wipeStart = paintMs + 30, wipeMs = 300
   function stop(){
     cancelAnimationFrame(frame)
     canvas.remove()
     finish()
   }
   function draw(now){
+    start ??= now
     const elapsed = now-start
     if(!covered){
       ctx.clearRect(0,0,w,h)
       sweep(Math.min(1,elapsed/paintMs),false)
       if(elapsed>=paintMs){
+        paintedContext.drawImage(canvas,0,0)
         covered = true
         uncover()
+        // Paint one fully covered frame before revealing the next page,
+        // even if a slow frame crossed both timeline thresholds.
+        frame = requestAnimationFrame(draw)
+        return
       }
     }
-    if(elapsed>wipeStart) sweep((elapsed-wipeStart)/wipeMs,true)
+    if(elapsed>wipeStart){
+      // Start from the same full coat every frame, so the wipe edge is
+      // independent of how many frames the device rendered.
+      ctx.globalCompositeOperation = 'copy'
+      ctx.drawImage(painted,0,0)
+      sweep((elapsed-wipeStart)/wipeMs,true)
+    }
     if(elapsed>=wipeStart+wipeMs || reduced.matches) stop()
     else frame = requestAnimationFrame(draw)
   }
@@ -648,7 +682,7 @@ function rollBrush(finish){
   brush.style.visibility = 'hidden'
   const x = box.x+box.width/2, y = box.y+box.height/2
   const upright = dx => `translate(${dx-x}px,${innerHeight/2-y}px) rotate(66deg) scale(${innerHeight/width})`
-  const timing = {duration:820,fill:'both'}
+  const timing = {duration:630,fill:'both'}
   const flight = roll.animate([
     {transform:'rotate(3.6deg)',easing:'ease-in-out'},
     {transform:upright(0),offset:.38},
@@ -722,9 +756,9 @@ function route(animate=true){
     const flight = name.animate([
       {transform:`translate(${dx}px,${dy}px) scale(${nameFrom.width/to.width})`},
       {transform:'none'}
-    ],{duration:540,easing:'cubic-bezier(.45,0,.15,1)'})
+    ],{duration:410,easing:'cubic-bezier(.45,0,.15,1)'})
     const story = (about ? $('.artist-story') : gallery).animate([{opacity:0,translate:'0 24px'}, {opacity:1,translate:'0 0'}],
-      {delay:220,duration:360,fill:'backwards',easing:'ease-out'})
+      {delay:140,duration:300,fill:'backwards',easing:'ease-out'})
     stopTransition = story.onfinish = ()=>{
       story.onfinish = null
       flight.cancel()
@@ -743,7 +777,7 @@ function route(animate=true){
   root.classList.add('returning')
   const from = board.getBoundingClientRect(), to = mini.getBoundingClientRect()
   const small = 'translate('+(to.x-from.x)+'px,'+(to.y-from.y)+'px) scale('+(to.width/from.width)+')'
-  const timing = {duration:760,easing:'cubic-bezier(.65,0,.18,1)',direction:'reverse',fill:'both'}
+  const timing = {duration:570,easing:'cubic-bezier(.65,0,.18,1)',direction:'reverse',fill:'both'}
   const backdrop = $('#landing-backdrop').animate([{opacity:1,offset:.15},{opacity:0}],timing)
   const lettering = $('#portfolio-title').animate([{opacity:1},{opacity:0,offset:.45},{opacity:0}],timing)
   const flight = board.animate([{transform:'none'},{transform:small}],timing)
