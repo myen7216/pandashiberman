@@ -756,7 +756,8 @@ function route(animate=true){
   }
 }
 $('#see-gallery').onclick = () => {
-  grid.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'})
+  const target = view==='single' ? grid.firstElementChild : grid
+  target?.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'})
 }
 logo.onclick = () => {
   history.pushState(null,'',location.pathname+location.search)

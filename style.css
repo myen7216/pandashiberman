@@ -26,7 +26,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
 .banner-art{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;background:var(--paper)}
 .banner-art::before{
   content:"";position:absolute;inset:0;
-  background:url(art/background.webp) center / cover no-repeat;
+  background:url(art/background-display.webp) center / cover no-repeat;
   opacity:.62;transition:opacity .2s ease-in-out
 }
 :root[data-theme="dark"] .banner-art::before{opacity:.48}
@@ -198,6 +198,26 @@ html.single-view{scroll-padding-block:0 var(--footer)}
 }
 .single .work img{
   width:100%;height:auto;object-fit:contain;max-height:var(--image-limit)
+}
+/* Safari's browser controls resize the visible area during a swipe.
+   Keep the snap positions fixed and centre only the contents as it changes. */
+@media(pointer:coarse){
+  html.single-view{
+    --single-page-height:100lvh;
+    --single-visible-height:100dvh;
+    scroll-padding:0
+  }
+  .single-view #collection-intro,.single .work{height:var(--single-page-height)}
+  .single-view #collection-intro{
+    padding-bottom:calc(var(--footer) + var(--single-page-height) - var(--single-visible-height))
+  }
+  .single .work{
+    --available:calc(100svh - var(--bar) - var(--footer));
+    scroll-snap-align:start
+  }
+  .single .frame{
+    translate:0 calc((var(--bar) - var(--footer) + var(--single-visible-height) - var(--single-page-height)) / 2)
+  }
 }
 /* Centre the picture itself, leaving the caption just below it. */
 .single .caption{position:absolute;top:100%;width:100%;gap:12px}
