@@ -334,3 +334,34 @@ const works = [
     "description": "Brushes, paint and a sheet of mixing paper surround a small night scene. White birds pass over a patch of light reflected on the water."
   }
 ]
+
+// Keep each collection in the curated artwork order above.
+export const collections = [
+  {
+    slug:'all-works', name:'All Works', paint:'#fffdf6',
+    description:'Panda’s paintings, prints and drawings share this space with sketchbook pages and works in progress. Follow a colour or a familiar shape from one piece to the next.'
+  },
+  {
+    slug:'inking', name:'Inking', paint:'#085bc2', ids:[1115,5986,5976,5980,5960,5993,'FullSizeRender'],
+    description:'Inking uses a pen or brush to define shapes with ink. A single line can trace an edge. A cluster of short strokes can turn that edge into a shadow.'
+  },
+  {
+    slug:'still-life', name:'Still Life', paint:'#ec820b', ids:[5983,5982,5959,5974,5975,5979],
+    description:'Still life is the art of arranging and depicting everyday objects. A candle, an onion and a loaf of bread become a study of how light falls across a table.'
+  },
+  {
+    slug:'landscape', name:'Landscape', paint:'#079f46', ids:[5972,5970,5965,5991,5968,5981,5966,5964,5967,5977,5969],
+    description:'A landscape shows a place through the artist’s eyes. A winding path can lead you into the distance, while a change in colour can tell you the time of day.'
+  },
+  {
+    slug:'abstract', name:'Abstract', paint:'#8749ba', ids:[5971,5963,5985,5988,5984,5995],
+    description:'Abstract art uses colour, line and shape to suggest a feeling or a sense of movement. Try following one colour as it disappears and returns across the picture.'
+  },
+  {
+    slug:'wip', name:'Work in Progress', paint:'#ef4983', ids:[5989,5990,5962,5994,5987,5978,5992],
+    description:'A work in progress offers a glimpse of a piece as it takes shape. Here you can see the first layers of paint, the colours mixed at the table and the canvas still on the easel.'
+  }
+]
+for(const category of collections){
+  category.works = category.ids ? works.filter(({id}) => category.ids.includes(id)) : works
+}

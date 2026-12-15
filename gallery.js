@@ -1,40 +1,24 @@
-// Category membership uses the photo IDs above. All Works always includes every photo.
-const categories = [
-  {
-    name:'All Works', paint:'#fffdf6',
-    description:'Panda’s paintings, prints and drawings share this space with sketchbook pages and works in progress. Follow a colour or a familiar shape from one piece to the next.'
-  },
-  {
-    name:'Inking', paint:'#085bc2', ids:[1115,5986,5976,5980,5960,5993,'FullSizeRender'],
-    description:'Inking uses a pen or brush to define shapes with ink. A single line can trace an edge. A cluster of short strokes can turn that edge into a shadow.'
-  },
-  {
-    name:'Still Life', paint:'#ec820b', ids:[5983,5982,5959,5974,5975,5979],
-    description:'Still life is the art of arranging and depicting everyday objects. A candle, an onion and a loaf of bread become a study of how light falls across a table.'
-  },
-  {
-    name:'Landscape', paint:'#079f46', ids:[5972,5970,5965,5991,5968,5981,5966,5964,5967,5977,5969],
-    description:'A landscape shows a place through the artist’s eyes. A winding path can lead you into the distance, while a change in colour can tell you the time of day.'
-  },
-  {
-    name:'Abstract', paint:'#8749ba', ids:[5971,5963,5985,5988,5984,5995],
-    description:'Abstract art uses colour, line and shape to suggest a feeling or a sense of movement. Try following one colour as it disappears and returns across the picture.'
-  },
-  {
-    name:'Work in Progress', paint:'#ef4983', ids:[5989,5990,5962,5994,5987,5978,5992],
-    description:'A work in progress offers a glimpse of a piece as it takes shape. Here you can see the first layers of paint, the colours mixed at the table and the canvas still on the easel.'
-  }
-]
-for(const category of categories){
-  category.works = category.ids ? works.filter(({id}) => category.ids.includes(id)) : works
-}
-let current = categories[0]
+import { collections } from './artworks.js?v=b4fdc585c1c4'
+import { setupInspector } from './inspect.js?v=43057f7d2a02'
+import { paintOver, rollBrush } from './transitions.js?v=2e9887fe53da'
 
 const $ = selector => document.querySelector(selector)
-const grid = $('section'), modal = $('dialog[aria-labelledby="art-title"]')
+const grid = $('#works')
+const modal = $('#artwork-detail')
 const toggle = $('#view-toggle')
 const themeToggle = $('#theme-toggle')
 const root = document.documentElement
+const gallery = $('#gallery')
+const intro = $('#collection-intro')
+const artist = $('#artist')
+const browse = $('#browse')
+const backGallery = $('#back-gallery')
+const logo = $('#logo')
+const entrance = $('#entrance')
+const board = entrance.querySelector('.board')
+const brush = $('#brush')
+const paints = collections.map(({slug})=>board.querySelector(`a[href="#${slug}"]`))
+let current = collections[0]
 
 // Track the actual input so an attached keyboard still gets focus indicators.
 document.addEventListener('pointerdown',event=>{
@@ -55,7 +39,6 @@ themeToggle.onclick = () => {
 }
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-const pad = value => String(value).padStart(2,'0')
 let view = 'grid'
 try {
   if(localStorage.getItem('pandaView')==='single') view = 'single'
@@ -120,19 +103,11 @@ strip.addEventListener('click',e=>{
   if(suppressLink && e.detail) e.preventDefault()
 },true)
 
-const intro = $('#collection-intro')
-const gallery = $('#gallery')
-const artist = $('#artist')
-const backGallery = $('#back-gallery')
-const logo = $('#logo')
-const entrance = $('#entrance')
-const board = entrance.querySelector('.board')
-const paints = categories.map(category=>board.querySelector('a[aria-label="'+category.name+'"]'))
 // Reuse the exact same artwork in the header, without nesting links in a button.
 const mini = document.createElement('span')
 mini.className = 'board'
 mini.append(board.querySelector('.wood').cloneNode(true))
-for(const paint of [...paints,$('#brush')]){
+for(const paint of [...paints,brush]){
   const layer = document.createElement('span')
   layer.style.cssText = paint.style.cssText
   if(paint.id==='brush') layer.className = 'mini-brush'
@@ -141,6 +116,7 @@ for(const paint of [...paints,$('#brush')]){
 }
 logo.append(mini)
 function setView(next){
+  resetTouchPaging()
   cancelSettle()
   clearHover()
   view = next
@@ -253,25 +229,26 @@ function sizeThumbnail(image){
     : `(max-width: 760px) ${Math.max(45,49*ratio)}vw, ${Math.max(30,27*ratio)}vw`
 }
 
-function show(){
+// Collection rendering and responsive artwork previews.
+function renderCollection(){
   endViewMotion()
   lastSingle = null
   cancelSettle()
   clearHover()
-  intro.dataset.collection = location.hash.slice(1)
+  intro.dataset.collection = current.slug
   intro.querySelector('h1 span').textContent = current.name
   intro.querySelector('p').textContent = current.description
   $('#see-gallery').setAttribute('aria-label','Scroll to the '+current.name+' gallery')
   grid.setAttribute('aria-label',current.name)
-  backGallery.href = location.hash
-  grid.replaceChildren(...current.works.map((work,i) => {
+  backGallery.href = `#${current.slug}`
+  grid.replaceChildren(...current.works.map(work => {
     const b = document.createElement('button')
     b.className = 'work'
     b.dataset.id = work.id
     b.style.setProperty('--ratio',work.width/work.height)
     b.setAttribute('aria-label',work.title)
     b.innerHTML = '<span class="frame"><span class="preview"><img alt=""></span>'+
-      '<span class="caption"><span class="number">'+pad(i+1)+'.</span><span class="meta"><b></b></span></span></span>'
+      '<span class="caption"><span class="meta"><b></b></span></span></span>'
     b.querySelector('b').textContent = work.title
     const thumbnail = b.querySelector('img')
     thumbnail.width = work.width
@@ -291,8 +268,7 @@ function show(){
   window.scrollTo(0,0)
 }
 
-// Touch uses native snapping. Keep wheel and trackpad scrolling free until
-// momentum ends, so a small deliberate wheel movement can still turn a page.
+// Let wheel and trackpad users scroll freely until momentum settles.
 const touchScroll = matchMedia('(pointer:coarse)')
 let singleAnchor, wheelStart = null, settleTimer, snapFrame
 function cancelSettle(){
@@ -343,6 +319,78 @@ window.addEventListener('wheel',e=>{
   }
   scheduleSettle()
 },{passive:true})
+// Native touch momentum can keep an almost-centred painting untappable.
+// Track one page under the finger, then bring it to rest on release.
+let touchPage, touchTarget, touchFrame, suppressSwipeClick = false
+function resetTouchPaging(){
+  cancelAnimationFrame(touchFrame)
+  touchFrame = null
+  touchTarget = null
+  touchPage = null
+  root.classList.remove('touch-paging')
+}
+function snapTouchPage(index){
+  cancelAnimationFrame(touchFrame)
+  const item = singleItem(Math.max(0,Math.min(grid.children.length,index)))
+  const from = scrollY
+  touchTarget = from+item.getBoundingClientRect().top
+  root.classList.add('touch-paging')
+  const start = performance.now()
+  function settle(now){
+    const progress = reduced.matches ? 1 : Math.min(1,(now-start)/130)
+    window.scrollTo({top:from+(touchTarget-from)*(1-(1-progress)**3),behavior:'instant'})
+    if(progress<1) touchFrame = requestAnimationFrame(settle)
+    else resetTouchPaging()
+  }
+  touchFrame = requestAnimationFrame(settle)
+}
+gallery.addEventListener('pointerdown',event=>{
+  if(event.pointerType!=='touch' || !event.isPrimary || !touchScroll.matches || view!=='single' || modal.open) return
+  suppressSwipeClick = false
+  if(touchTarget!==null) window.scrollTo({top:touchTarget,behavior:'instant'})
+  resetTouchPaging()
+  touchPage = {id:event.pointerId,y:event.clientY,x:event.clientX,from:scrollY,
+    page:Math.round(singlePage()),started:event.timeStamp,dragging:false}
+})
+gallery.addEventListener('pointermove',event=>{
+  const swipe = touchPage
+  if(!swipe || swipe.id!==event.pointerId) return
+  const delta = swipe.y-event.clientY
+  if(!swipe.dragging){
+    if(Math.abs(delta)<8 || Math.abs(delta)<Math.abs(event.clientX-swipe.x)) return
+    swipe.dragging = true
+    gallery.setPointerCapture(event.pointerId)
+    root.classList.add('touch-paging')
+  }
+  const step = grid.firstElementChild.offsetHeight
+  const distance = Math.max(-step,Math.min(step,delta))
+  window.scrollTo({top:swipe.from+distance,behavior:'instant'})
+})
+gallery.addEventListener('pointerup',event=>{
+  const swipe = touchPage
+  if(!swipe || swipe.id!==event.pointerId) return
+  touchPage = null
+  if(!swipe.dragging) return
+  suppressSwipeClick = true
+  const delta = swipe.y-event.clientY
+  const threshold = event.timeStamp-swipe.started<240 ? 28 : 64
+  snapTouchPage(swipe.page+(Math.abs(delta)>=threshold ? Math.sign(delta) : 0))
+})
+function cancelTouchGesture(event){
+  if(touchPage?.id===event.pointerId) resetTouchPaging()
+}
+gallery.addEventListener('pointercancel',cancelTouchGesture)
+gallery.addEventListener('lostpointercapture',event=>{
+  if(event.target===gallery) cancelTouchGesture(event)
+})
+gallery.addEventListener('click',event=>{
+  if(suppressSwipeClick && event.detail){
+    suppressSwipeClick = false
+    event.preventDefault()
+    event.stopPropagation()
+  }
+},true)
+
 let galleryWidth = innerWidth, galleryHeight = innerHeight
 window.addEventListener('scroll',()=>{
   if(gallery.hidden || !entrance.hidden || view!=='single' || modal.open || touchScroll.matches ||
@@ -560,153 +608,12 @@ function dismiss(){
 $('#close').onclick = dismiss
 modal.oncancel = e => { e.preventDefault();dismiss() }
 
-// Each pass is a bowed stroke made of overlapping bristles. Keep their
-// lengths and highlights fixed so the paint stays still behind the brush.
-function paintOver(colour, uncover, finish){
-  const canvas = document.createElement('canvas')
-  canvas.className = 'paint-curtain'
-  canvas.setAttribute('aria-hidden','true')
-  const ctx = canvas.getContext('2d')
-  if(!ctx){uncover();finish();return null}
-  // The paint has soft texture. A smaller backing buffer keeps the
-  // full-screen redraws affordable on high-density screens.
-  const scale = Math.min(devicePixelRatio,900/Math.max(innerWidth,innerHeight))
-  const w = canvas.width = Math.round(innerWidth*scale)
-  const h = canvas.height = Math.round(innerHeight*scale)
-  const count = 2
-  const step = h/count
-  const strokes = Array.from({length:count},(_,i)=>{
-    const strip = document.createElement('canvas')
-    strip.width = w
-    strip.height = Math.ceil(step*2)
-    const brush = strip.getContext('2d')
-    const bend = (i%2 ? .14 : -.12)*step
-    const edge = new Path2D()
-    edge.moveTo(-2*w,0)
-    brush.fillStyle = colour
-    brush.fillRect(0,step*.28,w,step*1.44)
-    for(let j=0;j<step*1.8;j++){
-      const t = j/(step*1.8)
-      const y = step*(.17+t*1.66)
-      const tip = .08*Math.sin(t*19+i)+.04*Math.cos(t*54)+Math.random()*.09
-      edge.lineTo(w*tip,y)
-      brush.beginPath()
-      brush.moveTo(0,y)
-      brush.quadraticCurveTo(w/2,y+bend,w,y)
-      brush.strokeStyle = colour
-      brush.lineWidth = 2.4
-      brush.stroke()
-      brush.strokeStyle = Math.random()>.52 ? 'white' : '#28132a'
-      brush.globalAlpha = Math.random()*.11
-      brush.lineWidth = 1.35
-      brush.stroke()
-      brush.globalAlpha = 1
-    }
-    edge.lineTo(-2*w,step*2)
-    edge.closePath()
-    return {strip,edge}
-  })
-  function sweep(progress,erase){
-    ctx.globalCompositeOperation = erase ? 'destination-out' : 'source-over'
-    for(let i=0;i<count;i++){
-      const p = Math.min(1,progress*(count+.2)-i)
-      if(p<=0) break
-      const row = erase ? count-1-i : i
-      const {strip,edge} = strokes[row]
-      const end = (p*1.5-.28)*w
-      ctx.save()
-      if((i%2===0)===erase){ctx.translate(w,0);ctx.scale(-1,1)}
-      ctx.transform(1,-.24*step/w,0,1,0,(row-.38)*step)
-      if(p<1){
-        ctx.translate(end,0)
-        ctx.clip(edge)
-        ctx.translate(-end,0)
-      }
-      ctx.drawImage(strip,0,0)
-      ctx.restore()
-    }
-  }
-  document.body.append(canvas)
-  const painted = document.createElement('canvas')
-  painted.width = w
-  painted.height = h
-  const paintedContext = painted.getContext('2d')
-  let frame, start, covered = false
-  const paintMs = 360, wipeStart = paintMs + 30, wipeMs = 300
-  function stop(){
-    cancelAnimationFrame(frame)
-    canvas.remove()
-    finish()
-  }
-  function draw(now){
-    start ??= now
-    const elapsed = now-start
-    if(!covered){
-      ctx.clearRect(0,0,w,h)
-      sweep(Math.min(1,elapsed/paintMs),false)
-      if(elapsed>=paintMs){
-        paintedContext.drawImage(canvas,0,0)
-        covered = true
-        uncover()
-        // Paint one fully covered frame before revealing the next page,
-        // even if a slow frame crossed both timeline thresholds.
-        frame = requestAnimationFrame(draw)
-        return
-      }
-    }
-    if(elapsed>wipeStart){
-      // Start from the same full coat every frame, so the wipe edge is
-      // independent of how many frames the device rendered.
-      ctx.globalCompositeOperation = 'copy'
-      ctx.drawImage(painted,0,0)
-      sweep((elapsed-wipeStart)/wipeMs,true)
-    }
-    if(elapsed>=wipeStart+wipeMs || reduced.matches) stop()
-    else frame = requestAnimationFrame(draw)
-  }
-  frame = requestAnimationFrame(draw)
-  return stop
-}
-
-
-// Lift the brush free of the board so the landing page can wipe away behind it.
-function rollBrush(finish){
-  const brush = $('#brush')
-  const box = brush.getBoundingClientRect()
-  const roll = brush.firstElementChild.cloneNode(true)
-  roll.classList.add('brush-roll')
-  const width = brush.offsetWidth
-  const height = brush.offsetHeight
-  roll.style.cssText = `width:${width}px;height:${height}px;left:${box.x+(box.width-width)/2}px;top:${box.y+(box.height-height)/2}px`
-  document.body.append(roll)
-  brush.style.visibility = 'hidden'
-  const x = box.x+box.width/2, y = box.y+box.height/2
-  const upright = dx => `translate(${dx-x}px,${innerHeight/2-y}px) rotate(66deg) scale(${innerHeight/width})`
-  const timing = {duration:630,fill:'both'}
-  const flight = roll.animate([
-    {transform:'rotate(3.6deg)',easing:'ease-in-out'},
-    {transform:upright(0),offset:.38},
-    {transform:upright(innerWidth),offset:.9},
-    {transform:upright(innerWidth+Math.max(innerWidth*.1923,innerHeight*.1))}
-  ],timing)
-  const wipe = entrance.animate([
-    {clipPath:'inset(0 0 0 0)',offset:.38},
-    {clipPath:'inset(0 0 0 100%)',offset:.9}, {clipPath:'inset(0 0 0 100%)'}
-  ],timing)
-  return flight.onfinish = ()=>{
-    flight.onfinish = null
-    flight.cancel()
-    wipe.cancel()
-    roll.remove()
-    brush.style.visibility = ''
-    finish()
-  }
-}
-
+// Render the route and coordinate its transition.
 let stopTransition
 function route(animate=true){
   stopTransition?.()
-  const category = categories[paints.findIndex(link=>link.hash===location.hash)]
+  resetTouchPaging()
+  const category = collections.find(({slug})=>location.hash===`#${slug}`)
   const wasArtist = !artist.hidden
   const about = location.hash==='#about'
   // Keep the outgoing page underneath the palette until the backdrop covers it.
@@ -716,7 +623,7 @@ function route(animate=true){
   cancelSettle()
   endViewMotion()
   clearHover()
-  const sourceName = modal.open ? modal.querySelector('.wordmark') : $('#browse')
+  const sourceName = modal.open ? modal.querySelector('.wordmark') : browse
   const nameFrom = !wasHome && animate && !reduced.matches && (about || (wasArtist && category))
     ? (about ? sourceName : artist.querySelector('.wordmark')).getBoundingClientRect() : null
   document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close())
@@ -725,7 +632,7 @@ function route(animate=true){
   gallery.hidden = showArtist
   artist.hidden = !showArtist
   toggle.hidden = showArtist
-  $('#browse').hidden = showArtist
+  browse.hidden = showArtist
   backGallery.hidden = !showArtist
   if(about){
     root.classList.remove('single-view')
@@ -733,7 +640,7 @@ function route(animate=true){
   }else if(category){
     current = category
     setView(view)
-    show()
+    renderCollection()
   }
 
   function finish(){
@@ -741,15 +648,20 @@ function route(animate=true){
     root.classList.remove('crossing','returning')
     root.classList.toggle('landing',!opening)
     entrance.hidden = opening
+    if(!opening) root.classList.remove('single-view')
+    if(!opening || wasHome){
+      // A palette visit starts a fresh collection view, even after a swipe.
+      window.scrollTo({top:0,behavior:'instant'})
+    }
     board.inert = false
     if(animate){
-      const target = about ? backGallery : opening ? $('#browse') : paints[categories.indexOf(current)]
+      const target = about ? backGallery : opening ? browse : paints[collections.indexOf(current)]
       target.focus({preventScroll:true})
     }
   }
   if(nameFrom?.width){
     entrance.hidden = true
-    const name = about ? artist.querySelector('.wordmark') : $('#browse')
+    const name = about ? artist.querySelector('.wordmark') : browse
     const to = name.getBoundingClientRect()
     const dx = nameFrom.x + nameFrom.width/2 - to.x - to.width/2
     const dy = nameFrom.y + nameFrom.height/2 - to.y - to.height/2
@@ -771,7 +683,10 @@ function route(animate=true){
   root.classList.add('crossing')
   board.inert = true
   if(opening){
-    stopTransition = about ? rollBrush(finish) : paintOver(current.paint,()=>{entrance.hidden = true},finish)
+    stopTransition = about ? rollBrush(entrance,brush,finish) : paintOver(current.paint,()=>{
+      window.scrollTo({top:0,behavior:'instant'})
+      entrance.hidden = true
+    },finish,reduced)
     return
   }
   root.classList.add('returning')
@@ -790,6 +705,7 @@ function route(animate=true){
   }
 }
 $('#see-gallery').onclick = () => {
+  if(view==='single' && touchScroll.matches) return snapTouchPage(1)
   const target = view==='single' ? grid.firstElementChild : grid
   target?.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'})
 }
@@ -797,5 +713,6 @@ logo.onclick = () => {
   history.pushState(null,'',location.pathname+location.search)
   route()
 }
+setupInspector(closeDialog)
 window.addEventListener('hashchange',()=>route())
 route(false)

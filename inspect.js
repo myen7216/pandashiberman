@@ -1,5 +1,5 @@
 // Inspection is a second dialog so Back and Escape return to the same description.
-{
+export function setupInspector(closeDialog){
   const viewer = document.querySelector('#viewer')
   const stage = viewer.querySelector('#stage')
   const image = viewer.querySelector('#enlarged')

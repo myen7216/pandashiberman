@@ -12,10 +12,11 @@
     } catch {}
   </script>
   <link rel="preload" as="image" href="art/paint/palette-display.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=4185a431f3d5">
-  <script defer src="artworks.js?v=6a64dead47b3"></script>
-  <script defer src="gallery.js?v=953a9735abca"></script>
-  <script defer src="inspect.js?v=7e13e43e594c"></script>
+  <link rel="stylesheet" href="style.css?v=98432e13e215">
+  <link rel="modulepreload" href="artworks.js?v=b4fdc585c1c4">
+  <link rel="modulepreload" href="inspect.js?v=43057f7d2a02">
+  <link rel="modulepreload" href="transitions.js?v=2e9887fe53da">
+  <script type="module" src="gallery.js?v=6765caa96a9d"></script>
 </head>
 <body>
   <nav id="entrance" aria-label="Choose an art collection">
@@ -104,7 +105,7 @@
         <svg viewBox="0 0 48 55" aria-hidden="true"><path d="M24 3 Q22 26 25 50 M6 31 Q18 40 25 50 Q31 39 42 30" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
       </button>
     </div>
-    <section class="grid" aria-label="Artworks"></section>
+    <section id="works" class="grid" aria-label="Artworks"></section>
   </main>
   <main id="artist" hidden>
     <h1 class="wordmark" aria-label="Panda Shi Berman"></h1>
@@ -127,7 +128,7 @@
     </div>
   </footer>
   <div id="cursor" aria-hidden="true">View ↗</div>
-  <dialog aria-labelledby="art-title">
+  <dialog id="artwork-detail" aria-labelledby="art-title">
     <div class="dialog-surface" aria-hidden="true"></div>
     <div class="toolbar">
       <button id="close" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg> Close</button>
