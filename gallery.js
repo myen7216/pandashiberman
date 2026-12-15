@@ -1,5 +1,5 @@
 import { collections } from './artworks.js?v=b4fdc585c1c4'
-import { setupInspector } from './inspect.js?v=43057f7d2a02'
+import { setupInspector } from './inspect.js?v=4913a32c5ac9'
 import { paintOver, rollBrush } from './transitions.js?v=2e9887fe53da'
 
 const $ = selector => document.querySelector(selector)
@@ -267,14 +267,17 @@ function renderCollection(){
   window.scrollTo(0,0)
 }
 
-// Let wheel and trackpad users scroll freely until momentum settles.
+// Single view uses the same page boundaries for touch, wheel and trackpad.
 const touchScroll = matchMedia('(pointer:coarse)')
 let singleAnchor, wheelStart = null, settleTimer, snapFrame
+let swipeStart = null
 function cancelSettle(){
   cancelAnimationFrame(snapFrame)
   snapFrame = null
   clearTimeout(settleTimer)
   wheelStart = null
+  swipeStart = null
+  root.classList.remove('swiping','snapping')
 }
 function singleItem(index){
   return index===0 ? intro : grid.children[index-1]
@@ -282,6 +285,50 @@ function singleItem(index){
 function singlePage(){
   return scrollY / grid.firstElementChild.getBoundingClientRect().height
 }
+function snapToItem(item,touch=false){
+  const start = performance.now()
+  // Measure after the compositor delivers the last frame of a fast flick.
+  snapFrame = requestAnimationFrame(firstFrame=>{
+    const from = scrollY, distance = item.getBoundingClientRect().top
+    const duration = touch ? Math.min(140,60+Math.abs(distance)/4) : 180
+    function snap(now){
+      const t = reduced.matches ? 1 : Math.min(1,Math.max(0,(now-start)/duration))
+      const progress = touch ? t*(1.6-.6*t) : 1-(1-t)**3
+      window.scrollTo({top:from+distance*progress,behavior:'instant'})
+      if(t<1) snapFrame = requestAnimationFrame(snap)
+      else cancelSettle()
+    }
+    snap(firstFrame)
+  })
+}
+
+// Keep the native drag. On release, finish in one short movement without
+// letting browser momentum or a second CSS snap continue past the landing.
+window.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1) return cancelSettle()
+  if(!touchScroll.matches || view!=='single' || gallery.hidden || !entrance.hidden ||
+     modal.open || window.visualViewport?.scale>1) return
+  swipeStart = scrollY
+},{passive:true})
+window.addEventListener('touchmove',()=>{
+  if(swipeStart!==null) root.classList.add('swiping')
+},{passive:true})
+window.addEventListener('touchcancel',cancelSettle,{passive:true})
+window.addEventListener('touchend',()=>{
+  if(swipeStart===null) return
+  const start = swipeStart
+  swipeStart = null
+  const delta = scrollY-start
+  if(Math.abs(delta)<1) return cancelSettle()
+  const height = grid.firstElementChild.getBoundingClientRect().height
+  const step = Math.abs(delta)>Math.min(60,height*.1) ? Math.sign(delta) : 0
+  const target = Math.round(start/height)+step
+  singleAnchor = singleItem(Math.max(0,Math.min(target,grid.childElementCount)))
+  root.classList.add('snapping')
+  snapToItem(singleAnchor,true)
+},{passive:true})
+
+// Let wheel and trackpad users scroll freely until momentum settles.
 function scheduleSettle(){
   clearTimeout(settleTimer)
   settleTimer = setTimeout(settleSingle,48)
@@ -296,18 +343,8 @@ function settleSingle(){
   if(target===start && Math.abs(page-start)>Math.min(38/step,.1)){
     target += Math.sign(page-start)
   }
-  if(Math.abs(target-page)*step>1){
-    const item = singleItem(target)
-    if(!item) return
-    const from = scrollY, distance = item.getBoundingClientRect().top
-    const startTime = performance.now()
-    function snap(now){
-      const t = reduced.matches ? 1 : Math.min(1,Math.max(0,(now-startTime)/180))
-      window.scrollTo(0,from+distance*(1-(1-t)**3))
-      snapFrame = t<1 ? requestAnimationFrame(snap) : null
-    }
-    snapFrame = requestAnimationFrame(snap)
-  }
+  const item = singleItem(target)
+  if(item && Math.abs(target-page)*step>1) snapToItem(item)
 }
 window.addEventListener('wheel',e=>{
   if(gallery.hidden || !entrance.hidden || view!=='single' || modal.open || touchScroll.matches || e.ctrlKey || !e.deltaY) return
@@ -332,7 +369,10 @@ window.addEventListener('resize',()=>{
   cancelSettle()
   singleAnchor?.scrollIntoView({block:'center',behavior:'instant'})
 })
-window.addEventListener('pointerdown',cancelSettle,{passive:true})
+window.addEventListener('pointerdown',()=>{
+  if(root.classList.contains('snapping')) singleAnchor.scrollIntoView({block:'start',behavior:'instant'})
+  cancelSettle()
+},{passive:true})
 
 // Highlight immediately, then recheck the same screen coordinates after scrolling.
 let candidate, mouse, scrollTimer, lastWheelAt = -Infinity
@@ -403,26 +443,32 @@ window.addEventListener('wheel',e=>{
 },{passive:true})
 document.addEventListener('scrollend',finishScroll)
 
-// Give the cursor label a little inertia.
-const cursor = $('#cursor')
-const footer = $('footer')
 const viewerDialog = $('#viewer')
 for(const svg of document.querySelectorAll('#browse svg')){
   for(const host of [modal,artist]) host.querySelector('.wordmark').append(svg.cloneNode(true))
 }
-// Native modal dialogs make everything outside them inert. Keep the live
-// contact links and their pointer label inside the topmost dialog.
-const contactHost = new MutationObserver(()=>{
-  const host = viewerDialog.open ? viewerDialog : modal.open ? modal : document.body
-  if(footer.parentElement===host) return
-  for(const node of [footer,cursor]){
-    if(host.moveBefore) host.moveBefore(node,null)
-    else host.append(node)
+
+// Keep the footer mounted and interactive. Only the layer underneath the
+// current dialog becomes inert, so the marquee never changes parents.
+function setBackgroundInert(dialog,inert){
+  if(dialog===viewerDialog) modal.inert = inert
+  else {
+    gallery.inert = inert
+    $('header').inert = inert
   }
-})
-for(const dialog of [modal,viewerDialog]){
-  contactHost.observe(dialog,{attributes:true,attributeFilter:['open']})
 }
+function showDialog(dialog){
+  dialog.show()
+  setBackgroundInert(dialog,true)
+}
+function finishDialog(dialog){
+  setBackgroundInert(dialog,false)
+  dialog.close()
+  dialog.classList.remove('closing')
+}
+
+// Give the cursor label a little inertia.
+const cursor = $('#cursor')
 let px=0, py=0, tx=0, ty=0, follow
 function moveLabel(){
   px += (tx-px)*.24
@@ -477,7 +523,6 @@ function blendArtwork(tile,image,returning=false){
 }
 
 function detail(work,tile){
-  modal.classList.remove('closing')
   activeTile = tile
   cancelSettle()
   clearHover()
@@ -492,7 +537,7 @@ function detail(work,tile){
   $('#materials').textContent = work.materials || 'Not recorded'
   $('#photographed').textContent = work.photographed || 'Not recorded'
   $('#description').textContent = work.description
-  modal.showModal()
+  showDialog(modal)
   modal.scrollTop = 0
   const glide = reduced.matches ? null : blendArtwork(tile,image)
   if(image.src!==fullSize){
@@ -505,28 +550,28 @@ function detail(work,tile){
   }
 }
 
-// Fade only the dialog surface and controls so the moving artwork and
-// the shared contact strip stay opaque throughout the handoff.
+// Capture a partially opened dialog before cancelling its entrance animation.
 async function closeDialog(dialog,glide){
   if(!dialog.open || dialog.classList.contains('closing')) return
-  if(reduced.matches) return dialog.close()
+  if(reduced.matches) return finishDialog(dialog)
+  const layers = [...dialog.querySelectorAll('.dialog-surface,.toolbar,.notes,#inspect .icon,#stage')]
+    .map(el=>({el,opacity:getComputedStyle(el).opacity}))
   dialog.classList.add('closing')
   const motion = glide?.()
-  const duration = motion ? 300 : 190
-  const timing = {duration,easing:'ease-in-out',fill:'forwards'}
-  const surface = dialog.querySelector('.dialog-surface')
-  const paper = surface.animate([{opacity:getComputedStyle(surface).opacity},{opacity:0}],timing)
-  const controls = [...dialog.querySelectorAll('.toolbar,.notes,#inspect .icon,#stage')].map(el=>
-    el.animate([{opacity:getComputedStyle(el).opacity},{opacity:0}],{...timing,duration:190}))
+  const fades = layers.map(({el,opacity})=>{
+    const notes = el.classList.contains('notes')
+    const duration = motion && el.classList.contains('dialog-surface') ? 300 : 190
+    return el.animate([{opacity},{opacity:0}],{
+      duration:notes ? 100 : duration,easing:notes ? 'ease-out' : 'ease-in-out',fill:'both'
+    })
+  })
   try{
-    await (motion || paper).finished
-    if(dialog.classList.contains('closing')) dialog.close()
+    await Promise.all([motion?.finished,...fades.map(fade=>fade.finished)])
+    if(dialog.classList.contains('closing')) finishDialog(dialog)
   }catch{
     // Navigation may cancel the glide by opening a new piece.
   }finally{
-    paper.cancel()
-    controls.forEach(animation=>animation.cancel())
-    if(!dialog.open) dialog.classList.remove('closing')
+    fades.forEach(animation=>animation.cancel())
   }
 }
 function dismiss(){
@@ -534,6 +579,12 @@ function dismiss(){
 }
 $('#close').onclick = dismiss
 modal.oncancel = e => { e.preventDefault();dismiss() }
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape' || !modal.open) return
+  e.preventDefault()
+  if(viewerDialog.open) closeDialog(viewerDialog)
+  else dismiss()
+})
 
 // Render the route and coordinate its transition.
 let stopTransition
@@ -552,7 +603,8 @@ function route(animate=true){
   const sourceName = modal.open ? modal.querySelector('.wordmark') : browse
   const nameFrom = !wasHome && animate && !reduced.matches && (about || (wasArtist && category))
     ? (about ? sourceName : artist.querySelector('.wordmark')).getBoundingClientRect() : null
-  document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close())
+  if(viewerDialog.open) finishDialog(viewerDialog)
+  if(modal.open) finishDialog(modal)
   entrance.hidden = false
   root.classList.remove('landing')
   gallery.hidden = showArtist
@@ -639,6 +691,6 @@ logo.onclick = () => {
   history.pushState(null,'',location.pathname+location.search)
   route()
 }
-setupInspector(closeDialog)
+setupInspector(showDialog,closeDialog)
 window.addEventListener('hashchange',()=>route())
 route(false)

@@ -1,5 +1,5 @@
 // Inspection is a second dialog so Back and Escape return to the same description.
-export function setupInspector(closeDialog){
+export function setupInspector(showDialog,closeDialog){
   const viewer = document.querySelector('#viewer')
   const stage = viewer.querySelector('#stage')
   const image = viewer.querySelector('#enlarged')
@@ -57,7 +57,7 @@ export function setupInspector(closeDialog){
     image.src = source.src
     image.alt = source.alt
     viewer.querySelector('#zoom-title').textContent = source.alt
-    viewer.showModal()
+    showDialog(viewer)
     measure()
     zoom = 1
     x = 0

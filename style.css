@@ -172,7 +172,10 @@ footer{
   content:"";position:absolute;left:0;right:.12em;
   bottom:max(1px,calc(50% - .61em));height:.055em;background:currentColor
 }
-footer:has(a:focus-visible) #marquee{animation:none}
+/* Reveal the keyboard-accessible pair without resetting the loop clock. */
+:root:not(.touch-input) footer:has(a:focus-visible) #marquee{
+  animation-play-state:paused;transform:none!important
+}
 footer:focus-within .contacts a:focus-visible{outline-offset:-3px}
 @keyframes loop{to{transform:translateX(-50%)}}
 /* Collections and artwork layouts */
@@ -241,7 +244,7 @@ footer:focus-within .contacts a:focus-visible{outline-offset:-3px}
   body:has(.contacts .highlighted) #cursor{opacity:1}
 }
 
-/* Let the browser handle touch scrolling and snap to one full artwork. */
+/* Native snap also handles keyboard navigation and interrupted swipes. */
 html.single-view{scroll-padding-block:0 var(--footer)}
 @media(pointer:coarse){html.single-view{scroll-snap-type:y mandatory}}
 .single-view main{padding-top:0;padding-bottom:var(--footer)}
@@ -268,7 +271,8 @@ html.single-view{scroll-padding-block:0 var(--footer)}
     --single-visible-height:100dvh;
     scroll-padding:0
   }
-  html.single-view.crossing{scroll-snap-type:none}
+  html.single-view:is(.crossing,.swiping,.snapping){scroll-snap-type:none}
+  html.single-view.snapping{overflow:hidden}
   .single-view #collection-intro,.single .work{height:var(--single-page-height)}
   .single-view #collection-intro{
     padding-bottom:calc(var(--footer) + var(--single-page-height) - var(--single-visible-height))
@@ -291,16 +295,16 @@ html:has(dialog[open]){overflow:hidden}
 dialog{
   position:fixed;inset:0 0 auto;margin:0;color:inherit;background:transparent;border:none;
   width:100%;max-width:none;height:calc(100dvh - var(--footer));max-height:none;
-  padding:0;overscroll-behavior:contain
+  z-index:4;overflow:auto;padding:0;overscroll-behavior:contain
 }
 .dialog-surface{
   position:fixed;inset:0 0 var(--footer);z-index:-1;pointer-events:none;background:var(--paper);will-change:opacity
 }
-dialog[open]>.dialog-surface{animation:blend-details .28s ease-out}
-dialog[open]>:is(.toolbar,#stage),dialog[open] :is(.notes,#inspect .icon){
+dialog[open]:not(.closing)>.dialog-surface{animation:blend-details .28s ease-out}
+dialog[open]:not(.closing) :is(.toolbar,#stage,.notes,#inspect .icon){
   animation:blend-details .26s ease-out .06s backwards
 }
-dialog::backdrop{background:transparent}
+dialog.closing :is(.dialog-surface,.toolbar,#stage,.notes,#inspect .icon){opacity:0}
 @keyframes blend-details{from{opacity:0}}
 .toolbar{position:sticky;top:0;background:var(--paper);justify-content:center;font-size:17px}
 .toolbar .wordmark{width:min(224px,calc(var(--bar) * 3),50vw)}

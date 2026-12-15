@@ -12,11 +12,11 @@
     } catch {}
   </script>
   <link rel="preload" as="image" href="art/paint/palette-display.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=6fe9d426c7e7">
+  <link rel="stylesheet" href="style.css?v=21a570e03f89">
   <link rel="modulepreload" href="artworks.js?v=b4fdc585c1c4">
-  <link rel="modulepreload" href="inspect.js?v=43057f7d2a02">
+  <link rel="modulepreload" href="inspect.js?v=4913a32c5ac9">
   <link rel="modulepreload" href="transitions.js?v=2e9887fe53da">
-  <script type="module" src="gallery.js?v=2d42846321e0"></script>
+  <script type="module" src="gallery.js?v=5f03cd5cf4ee"></script>
 </head>
 <body>
   <nav id="entrance" aria-label="Choose an art collection">
@@ -119,16 +119,7 @@
       </div>
     </div>
   </main>
-  <footer aria-label="Contact">
-    <div id="marquee">
-      <div class="contacts">
-        <a class="email" data-cursor="Email ↗" href="mailto:pandashiberman@gmail.com">pandashiberman@gmail.com</a>
-        <a class="instagram" data-cursor="Instagram ↗" aria-label="Instagram, ladder.emoji" href="https://www.instagram.com/ladder.emoji/" target="_blank" rel="noopener noreferrer">ladder.emoji</a>
-      </div>
-    </div>
-  </footer>
-  <div id="cursor" aria-hidden="true">View ↗</div>
-  <dialog id="artwork-detail" aria-labelledby="art-title">
+  <dialog closedby="closerequest" id="artwork-detail" aria-labelledby="art-title">
     <div class="dialog-surface" aria-hidden="true"></div>
     <div class="toolbar">
       <button id="close" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg> Close</button>
@@ -152,7 +143,7 @@
       </div>
     </article>
   </dialog>
-  <dialog id="viewer" aria-label="Inspect artwork">
+  <dialog closedby="closerequest" id="viewer" aria-label="Inspect artwork">
     <div class="dialog-surface" aria-hidden="true"></div>
     <div class="toolbar">
       <button id="return" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg> Back</button>
@@ -165,5 +156,14 @@
     </div>
     <div id="stage"><img id="enlarged" alt="" draggable="false"></div>
   </dialog>
+  <footer aria-label="Contact">
+    <div id="marquee">
+      <div class="contacts">
+        <a class="email" data-cursor="Email ↗" href="mailto:pandashiberman@gmail.com">pandashiberman@gmail.com</a>
+        <a class="instagram" data-cursor="Instagram ↗" aria-label="Instagram, ladder.emoji" href="https://www.instagram.com/ladder.emoji/" target="_blank" rel="noopener noreferrer">ladder.emoji</a>
+      </div>
+    </div>
+  </footer>
+  <div id="cursor" aria-hidden="true">View ↗</div>
 </body>
 </html>
