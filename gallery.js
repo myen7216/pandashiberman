@@ -693,7 +693,6 @@ function route(animate=true){
   toggle.hidden = showArtist
   $('#browse').hidden = showArtist
   backGallery.hidden = !showArtist
-  document.title = (about ? 'About the artist' : category?.name || 'Art Portfolio') + ' — Panda Shi Berman'
   if(about){
     root.classList.remove('single-view')
     window.scrollTo(0,0)
