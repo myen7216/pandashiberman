@@ -10,9 +10,10 @@
       if(localStorage.getItem('pandaTheme') === 'dark') document.documentElement.dataset.theme = 'dark'
     } catch {}
   </script>
-  <link rel="stylesheet" href="style.css?v=art-contacts">
+  <link rel="preload" as="image" href="art/still-life-title.png">
+  <link rel="stylesheet" href="style.css?v=brush-about">
   <script defer src="artworks.js?v=dimensions"></script>
-  <script defer src="gallery.js?v=art-contacts"></script>
+  <script defer src="gallery.js?v=brush-about"></script>
   <script defer src="inspect.js"></script>
 </head>
 <body>
@@ -50,24 +51,22 @@
           <image href="art/paint/purpleABSTRACT.PNG" width="1668" height="2420"/>
         </svg>
       </a>
-      <a href="#wip" aria-label="WIP" style="--x:244;--y:370;--w:123;--h:172">
+      <a href="#wip" aria-label="Work in Progress" style="--x:244;--y:370;--w:123;--h:172">
         <svg viewBox="570 616 807 1127" aria-hidden="true">
           <image href="art/paint/pinkWIP.PNG" width="1668" height="2420"/>
+        </svg>
+      </a>
+      <a id="brush" href="#about" aria-label="About the artist" style="--x:140;--y:228;--w:598;--h:266">
+        <svg viewBox="330 470 1730 770" aria-hidden="true">
+          <image href="art/about-brush.png" width="2420" height="1668"/>
         </svg>
       </a>
     </div>
   </nav>
   <header>
     <span class="banner-art" aria-hidden="true"></span>
-    <div id="palette">
-      <button id="logo" aria-label="Browse by category" aria-controls="categories" aria-expanded="false"></button>
-      <h1 id="category">
-        <span class="swatch" aria-hidden="true"></span>
-        <span id="collection">All Works</span><sup id="count"></sup>
-      </h1>
-      <div id="categories" role="group" aria-label="Filter artworks" inert></div>
-    </div>
-    <button id="browse" class="wordmark" title="Return to the palette" aria-label="Panda Shi Berman">
+    <button id="logo" aria-label="Return to the palette" title="Return to the palette"></button>
+    <a id="browse" href="#about" class="wordmark" title="About the artist" aria-label="Panda Shi Berman — About the artist">
       <svg viewBox="0 0 1870 315" aria-hidden="true">
         <image href="art/wordmark-orange.png" x="-70" y="-282" width="2048" height="2048"/>
         <image href="art/wordmark-orange.png" x="-70" y="-282" width="2048" height="2048"/>
@@ -76,7 +75,8 @@
         <image href="art/wordmark-orange.png" x="-120" y="-1295" width="2048" height="2048"/>
         <image href="art/wordmark-orange.png" x="-120" y="-1295" width="2048" height="2048"/>
       </svg>
-    </button>
+    </a>
+    <a id="back-gallery" href="#all-works" hidden>Back to gallery</a>
     <div class="display-controls">
       <button id="view-toggle" aria-label="Switch to Single view" title="Switch to Single view">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -96,7 +96,26 @@
     </div>
   </header>
   <main id="gallery">
+    <div id="collection-intro">
+      <h1><span></span></h1>
+      <p></p>
+      <button id="see-gallery" aria-label="Scroll to the gallery">
+        <svg viewBox="0 0 48 55" aria-hidden="true"><path d="M24 3 Q22 26 25 50 M6 31 Q18 40 25 50 Q31 39 42 30" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg>
+      </button>
+    </div>
     <section class="grid" aria-label="Artworks"></section>
+  </main>
+  <main id="artist" hidden>
+    <h1 class="wordmark" aria-label="Panda Shi Berman"></h1>
+    <div class="artist-story">
+      <img src="art/5992.jpg" alt="Brushes and mixed paint surrounding a night scene on Panda’s studio table" loading="lazy">
+      <div>
+        <h2>About the artist</h2>
+        <p>Panda Shi Berman draws, paints and makes prints. Her subjects range from objects on the kitchen table to the creatures that turn up in her sketchbooks.</p>
+        <p>In <em>A Small Flame</em>, a green candlestick stands between an onion and a loaf of bread. In <em>Squidapus</em>, a purple creature curls across the page. In both pieces, Panda uses bright blocks of colour to draw your eye to a single, curious shape.</p>
+        <a href="mailto:pandashiberman@gmail.com">Ask about a piece</a>
+      </div>
+    </div>
   </main>
   <footer aria-label="Contact">
     <div id="marquee">

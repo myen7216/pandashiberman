@@ -19,25 +19,11 @@ button,.toolbar,header,footer{display:flex;align-items:center;gap:10px}
 .icon{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 header,footer,.toolbar{padding:0 var(--edge);height:var(--bar);z-index:3}
 header,footer{position:fixed;inset:0 0 auto;background:var(--paper)}
-header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);--menu-width:calc(var(--edge) + 198px)}
-/* Reveal more of the same moving sheet below the palette without resizing it. */
-.banner-art{
-  --bottom:var(--bar);--corner:0px;
-  position:absolute;inset:0 0 auto;height:calc(var(--bar) + var(--menu-height,0px));
-  overflow:hidden;z-index:-1;pointer-events:none;background:var(--paper);
-  clip-path:polygon(0 0,100% 0,100% var(--bar),var(--menu-width) var(--bar),
-    var(--menu-width) calc(var(--bottom) - var(--corner)),
-    calc(var(--menu-width) - 1px) calc(var(--bottom) - var(--corner) * .62),
-    calc(var(--menu-width) - 4px) calc(var(--bottom) - var(--corner) * .29),
-    calc(var(--menu-width) - 9px) calc(var(--bottom) - var(--corner) * .07),
-    calc(var(--menu-width) - 14px) var(--bottom),0 var(--bottom));
-  transition:clip-path var(--motion)
-}
-.menu-open .banner-art{--bottom:100%;--corner:14px}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.banner-art{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;background:var(--paper)}
 .banner-art::before{
   content:"";position:absolute;inset:0;
   background:url(art/background.png) center / cover no-repeat;
-  background-position-y:min(0px,calc(50% + var(--menu-height,0px) / 2));
   opacity:.62;transition:opacity .2s ease-in-out
 }
 :root[data-theme="dark"] .banner-art::before{opacity:.48}
@@ -58,14 +44,13 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);--men
   from{translate:0 -11vw}
   to{translate:0 11vw}
 }
-#palette{position:relative;display:flex;align-items:center;gap:var(--gap);height:100%;justify-self:start}
 #logo{width:var(--logo);min-height:44px;flex:none}
 #logo .board{width:100%;transition:rotate .4s var(--ease)}
-#logo:hover .board,#logo[aria-expanded=true] .board{rotate:-8deg}
+#logo:hover .board{rotate:-8deg}
 
 /* Both sizes use the same 725 x 558 layout. Each paint includes its hand lettering. */
 html.landing,html.crossing{overflow:hidden}
-.landing :is(header,main,footer,#cursor),.crossing #logo .board{visibility:hidden}
+.landing :is(header,main,footer,#cursor),.returning #logo .board{visibility:hidden}
 #entrance{
   position:fixed;inset:0;z-index:10;display:grid;place-items:center;
   overflow:hidden;color:var(--light)
@@ -146,24 +131,6 @@ html.landing,html.crossing{overflow:hidden}
 #view-toggle path{transform-origin:center;transition:transform var(--motion),opacity .22s}
 .single-view #view-toggle path{transform:scale(.2);opacity:0}
 main{min-height:100dvh;padding:calc(var(--bar) + 24px) var(--edge) calc(var(--footer) + 62px)}
-h1{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:500;margin:0;white-space:nowrap}
-.swatch{width:24px;height:24px;background:center/170% auto no-repeat;transition:transform .35s var(--ease)}
-.swatch[data-paint="white"]{background-position:56% 52%;filter:drop-shadow(0 1px 1px #3b3b2830)}
-.swatch[data-paint="green"],.swatch[data-paint="purple"]{background-size:150%}
-sup{align-self:flex-start;font-size:11px;opacity:.75;margin-left:-4px}
-#categories{
-  position:absolute;left:calc(-1 * var(--edge));top:100%;width:var(--menu-width);
-  max-height:calc(100dvh - var(--bar) - var(--footer) - 10px);
-  overflow:auto;overscroll-behavior:contain;padding:0 8px 12px calc(var(--edge) - 6px);
-  border-radius:0 0 14px 0;box-shadow:0 16px 18px -15px #14140d38;
-  visibility:hidden;clip-path:inset(0 -24px 100%);transition:clip-path var(--motion),visibility 0s .38s
-}
-.menu-open #categories{visibility:visible;clip-path:inset(0 -24px -32px);transition-delay:0s}
-#categories button{width:100%;padding:10px 6px;gap:8px;border-radius:7px;font-size:16px}
-#categories button:first-child:not([hidden]) ~ button{padding-left:22px}
-#categories button[aria-pressed=true]::after{content:"";width:5px;height:10px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg;margin:0 10px 3px auto}
-#categories button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--ink) 8%,transparent);outline-offset:-2px}
-#categories button:is(:hover,:focus-visible) .swatch{transform:scale(1.15) rotate(-12deg)}
 footer{
   inset:auto 0 0;padding:0;overflow:hidden;height:var(--footer);
   font-size:clamp(29px,3.22vw,68px);line-height:1;letter-spacing:-.028em
@@ -287,12 +254,10 @@ dt{opacity:.7}
 dd{margin:0}
 #description{font-size:clamp(16px,1.3vw,21px);line-height:1.5;margin:0;letter-spacing:-.015em}
 @media(max-width:760px){
-  #browse{width:min(186px,calc(90vw - 370px))}
   :root{--bar:62px;--edge:5vw;--gap:9px;--logo:43px;--footer:42px}
   body{font-size:13px}
   .toolbar{font-size:16px;letter-spacing:-.02em}
   .display-controls .icon{width:19px;height:19px}
-  h1{font-size:15px}
   .grid{grid-template-columns:repeat(2,1fr);gap:28px 4vw}
   .grid .work img{height:49vw}
   .grid [data-id="5982"] img{scale:1.28}
@@ -309,18 +274,12 @@ dd{margin:0}
 }
 @media(max-width:565px){
   :root{--edge:4vw;--gap:6px;--logo:39px}
-  header{grid-template-columns:auto 1fr auto;gap:6px}
-  h1{font-size:13px;gap:5px}
-  h1 .swatch{width:18px;height:18px}
-  h1 sup{font-size:9px;margin-left:-2px}
-  #browse{width:min(100%,170px)}
   .display-controls{margin-right:-8px}
   .display-controls button{width:36px}
 }
 @media(max-width:375px){
   .display-controls button{width:32px}
   .toolbar{font-size:14px}
-  h1 .swatch{display:none}
   :root{--logo:32px;--gap:4px}
   #close{font-size:0}
 }
@@ -335,4 +294,70 @@ dd{margin:0}
   footer{justify-content:center;font-size:min(4.4vw,32px)}
   .contacts[aria-hidden]{display:none}
 }
+
+#browse{display:flex;transition:scale .25s var(--ease)}
+#browse:hover{scale:1.05}
+#back-gallery{justify-self:center;white-space:nowrap}
+#back-gallery:hover,.artist-story a{text-decoration:underline;text-underline-offset:.22em}
+#gallery{padding-top:0}
+#gallery .grid{padding-top:var(--edge);min-height:calc(100dvh - var(--footer) - 62px);align-content:start}
+#collection-intro{
+  height:calc(100dvh - var(--footer));padding:var(--bar) 0 0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;scroll-snap-align:start;scroll-snap-stop:always;
+  --accent:var(--light-accent);--title-size:18vw
+}
+:root[data-theme="dark"] #collection-intro{--accent:var(--dark-accent)}
+#collection-intro[data-collection="inking"]{--title-size:27vw;--light-accent:#0752a2;--dark-accent:#8bcaff}
+#collection-intro[data-collection="still-life"]{--title-size:22vw;--light-accent:#bd5209;--dark-accent:#ffac54}
+#collection-intro[data-collection="landscape"]{--title-size:17vw;--light-accent:#117444;--dark-accent:#78de96}
+#collection-intro[data-collection="abstract"]{--title-size:21vw;--light-accent:#7742a3;--dark-accent:#cea2ff}
+#collection-intro[data-collection="wip"]{--title-size:11vw;--light-accent:#c62969;--dark-accent:#ff93bf}
+#collection-intro[data-collection="all-works"]{--light-accent:#fff;--dark-accent:#fff}
+#collection-intro[data-collection="all-works"] #see-gallery{color:var(--ink)}
+#collection-intro h1{
+  position:relative;margin:0 0 calc(.16em + 12px);font-size:min(var(--title-size),22dvh,230px);
+  line-height:1;letter-spacing:-.085em;padding-right:.07em;font-weight:500
+}
+#collection-intro p{max-width:36em;margin:0;font-size:clamp(16px,1.55vw,23px);line-height:1.45;letter-spacing:-.02em;text-wrap:balance}
+#see-gallery{width:52px;height:52px;justify-content:center;margin-top:5dvh;color:var(--accent);transition:translate .25s}
+#see-gallery svg{width:70%}
+#see-gallery:hover{translate:0 5px}
+#artist{padding:calc(var(--bar) + 7vh) 7vw calc(var(--footer) + 8vh)}
+#artist .wordmark{width:min(82vw,950px);height:auto;aspect-ratio:1870/315;margin:0 auto 8vh}
+.artist-story{max-width:1060px;margin:auto;display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:7vw}
+.artist-story img{width:100%;display:block}
+.artist-story h2{font-size:clamp(36px,4.5vw,66px)}
+.artist-story p,.artist-story a{font-size:clamp(17px,1.4vw,22px);line-height:1.55}
+.artist-story a{display:inline-block;margin-top:10px}
+@media(max-width:760px){
+  #browse{width:min(46vw,200px)}
+  .artist-story{display:flex;flex-direction:column-reverse;align-items:stretch}
+  #artist .wordmark{margin-bottom:5vh}
+}
+@media(max-height:550px){
+  #collection-intro h1{font-size:min(var(--title-size),18dvh)}
+  #collection-intro p{max-width:44em;font-size:15px}
+  #see-gallery{height:36px;margin-top:2dvh}
+  #see-gallery svg{height:100%}
+}
 [hidden]{display:none!important}
+
+/* Frame the hand lettering within the original transparent sheet. */
+#collection-intro[data-collection="still-life"] h1{padding:0}
+#collection-intro[data-collection="still-life"] h1 span{
+  display:block;width:min(78vw,72dvh,780px);aspect-ratio:2100/650;
+  background:url(art/still-life-title.png) 45% 44% / 115.24% auto no-repeat;
+  font-size:0
+}
+:root[data-theme="dark"] #collection-intro[data-collection="still-life"] h1 span{filter:brightness(1.45)}
+.paint-curtain{position:fixed;inset:0;width:100%;height:100%;z-index:20}
+
+html{scrollbar-width:none}
+html::-webkit-scrollbar{display:none}
+#brush{
+  rotate:3.6deg;
+  clip-path:polygon(0 0,15% 0,100% 85%,100% 100%,92% 100%,0 12%)
+}
+#brush:focus-visible{filter:drop-shadow(0 0 5px white)}
+.brush-roll{position:fixed;z-index:12;pointer-events:none}

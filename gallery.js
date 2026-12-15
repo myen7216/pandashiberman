@@ -1,11 +1,29 @@
 // Category membership uses the photo IDs above. All Works always includes every photo.
 const categories = [
-  {name:'All Works', paint:'white'},
-  {name:'Inking', paint:'blue', ids:[1115,5986,5976,5980,5960,5993,'FullSizeRender']},
-  {name:'Still Life', paint:'orange', ids:[5983,5982,5959,5974,5975,5979]},
-  {name:'Landscape', paint:'green', ids:[5972,5970,5965,5991,5968,5981,5966,5964,5967,5977,5969]},
-  {name:'Abstract', paint:'purple', ids:[5971,5963,5985,5988,5984,5995]},
-  {name:'WIP', paint:'pink', ids:[5989,5990,5962,5994,5987,5978,5992]}
+  {
+    name:'All Works', paint:'#fffdf6',
+    description:'Panda’s paintings, prints and drawings share this space with sketchbook pages and works in progress. Follow a colour or a familiar shape from one piece to the next.'
+  },
+  {
+    name:'Inking', paint:'#085bc2', ids:[1115,5986,5976,5980,5960,5993,'FullSizeRender'],
+    description:'Inking uses a pen or brush to define shapes with ink. A single line can trace an edge. A cluster of short strokes can turn that edge into a shadow.'
+  },
+  {
+    name:'Still Life', paint:'#ec820b', ids:[5983,5982,5959,5974,5975,5979],
+    description:'Still life is the art of arranging and depicting everyday objects. A candle, an onion and a loaf of bread become a study of how light falls across a table.'
+  },
+  {
+    name:'Landscape', paint:'#079f46', ids:[5972,5970,5965,5991,5968,5981,5966,5964,5967,5977,5969],
+    description:'A landscape shows a place through the artist’s eyes. A winding path can lead you into the distance, while a change in colour can tell you the time of day.'
+  },
+  {
+    name:'Abstract', paint:'#8749ba', ids:[5971,5963,5985,5988,5984,5995],
+    description:'Abstract art uses colour, line and shape to suggest a feeling or a sense of movement. Try following one colour as it disappears and returns across the picture.'
+  },
+  {
+    name:'Work in Progress', paint:'#ef4983', ids:[5989,5990,5962,5994,5987,5978,5992],
+    description:'A work in progress offers a glimpse of a piece as it takes shape. Here you can see the first layers of paint, the colours mixed at the table and the canvas still on the easel.'
+  }
 ]
 for(const category of categories){
   category.works = category.ids ? works.filter(({id}) => category.ids.includes(id)) : works
@@ -47,14 +65,11 @@ for(let i=1;i<6;i++){
   $('#marquee').append(copy)
 }
 
-const menu = $('#categories')
-const bannerArt = $('.banner-art')
-// All Works and individual collections have different menu heights.
-new ResizeObserver(()=>{
-  bannerArt.style.setProperty('--menu-height',menu.offsetHeight+'px')
-}).observe(menu)
+const intro = $('#collection-intro')
+const gallery = $('#gallery')
+const artist = $('#artist')
+const backGallery = $('#back-gallery')
 const logo = $('#logo')
-const palette = $('#palette')
 const entrance = $('#entrance')
 const board = entrance.querySelector('.board')
 const paints = categories.map(category=>board.querySelector('a[aria-label="'+category.name+'"]'))
@@ -74,83 +89,6 @@ for(const paint of paints){
   mini.append(layer)
 }
 logo.append(mini)
-let leaveTimer, pinned = false, closedAt = -Infinity
-function paintSwatch(node,paint){
-  node.dataset.paint = paint
-  node.style.backgroundImage = 'url("art/logo/'+paint+'.png")'
-}
-function hideMenu(restoreFocus=false){
-  clearTimeout(leaveTimer)
-  if(menu.inert) return
-  logo.setAttribute('aria-expanded','false')
-  menu.inert = true
-  document.body.classList.remove('menu-open')
-  if(restoreFocus) logo.focus({preventScroll:true})
-  pinned = false
-}
-function openMenu(){
-  clearTimeout(leaveTimer)
-  if(!menu.inert) return
-  logo.setAttribute('aria-expanded','true')
-  document.body.classList.add('menu-open')
-  menu.inert = false
-}
-function leaveMenu(){
-  clearTimeout(leaveTimer)
-  if(!pinned) leaveTimer = setTimeout(()=>hideMenu(),170)
-}
-function menuOptions(){
-  return [...menu.children].filter(button=>!button.hidden)
-}
-categories.forEach((category,index)=>{
-  const choice = document.createElement('button')
-  choice.innerHTML = '<span class="swatch" aria-hidden="true"></span>'+category.name+'<sup>'+category.works.length+'</sup>'
-  paintSwatch(choice.firstChild,category.paint)
-  choice.onclick = () => {
-    current = category
-    history.replaceState(null,'',paints[index].hash)
-    hideMenu(true)
-    show()
-  }
-  menu.append(choice)
-})
-logo.onpointerenter = e => {
-  if(e.pointerType==='mouse' && performance.now()-closedAt>100) openMenu()
-}
-palette.onpointerleave = leaveMenu
-logo.onclick = e => {
-  if(pinned) return hideMenu()
-  openMenu()
-  pinned = true
-  if(!e.detail) (menu.querySelector('[aria-pressed=true]:not([hidden])') || menuOptions()[0]).focus()
-}
-logo.onkeydown = e => {
-  if(!['ArrowDown','ArrowUp'].includes(e.key)) return
-  e.preventDefault()
-  openMenu()
-  pinned = true
-  menuOptions().at(e.key==='ArrowDown' ? 0 : -1).focus()
-}
-palette.onpointerenter = () => clearTimeout(leaveTimer)
-menu.onpointerenter = () => clearTimeout(leaveTimer)
-menu.onkeydown = e => {
-  const options = menuOptions()
-  const i = options.indexOf(e.target), n = options.length
-  const next = {ArrowDown:(i+1)%n,ArrowUp:(i+n-1)%n,Home:0,End:n-1}[e.key]
-  if(next!==undefined){
-    e.preventDefault()
-    options[next].focus()
-  }
-}
-function outsideMenu(e){
-  if(!menu.inert && !palette.contains(e.target)) hideMenu()
-}
-document.addEventListener('pointerdown',outsideMenu)
-document.addEventListener('focusin',outsideMenu)
-document.addEventListener('keydown',e=>{
-  if(!menu.inert && e.key==='Escape') hideMenu(true)
-})
-window.addEventListener('resize',()=>hideMenu())
 const banner = $('header')
 let bannerY = 0, bannerOffset = 0
 function positionBanner(offset){
@@ -166,10 +104,13 @@ banner.addEventListener('focusin',e=>{
   if(e.target.matches(':focus-visible')) revealBanner()
 })
 window.addEventListener('scroll',()=>{
-  hideMenu()
   if(!entrance.hidden || modal.open) return
   // Clamp overscroll and keep only the travel within one banner height.
   const y = Math.max(0,Math.min(scrollY,root.scrollHeight-root.clientHeight))
+  if(!gallery.hidden && bannerY===0 && y>0 && y<intro.offsetHeight-1){
+    enterGallery()
+    return
+  }
   const offset = Math.max(0,Math.min(banner.offsetHeight,y,bannerOffset + y - bannerY))
   if(offset!==bannerOffset) positionBanner(offset)
   bannerY = y
@@ -254,7 +195,10 @@ toggle.onclick = () => {
   lastSingle = active
   singleAnchor = active
   try { localStorage.setItem('pandaView',view) } catch {}
-  if(atTop) window.scrollTo(0,0)
+  if(atTop){
+    window.scrollTo(0,0)
+    singleAnchor = intro
+  }
   else active.scrollIntoView({block:entering?'start':'center',behavior:'instant'})
   revealBanner()
   if(reduced.matches || !active.querySelector('img').naturalWidth) return
@@ -266,13 +210,12 @@ function show(){
   lastSingle = null
   cancelSettle()
   clearHover()
-  $('#collection').textContent = current.name
-  paintSwatch($('#category .swatch'),current.paint)
-  menu.firstElementChild.hidden = current===categories[0]
-  categories.forEach((category,i)=>{
-    menu.children[i].setAttribute('aria-pressed',current===category)
-  })
-  $('#count').textContent = current.works.length
+  intro.dataset.collection = location.hash.slice(1)
+  intro.querySelector('h1 span').textContent = current.name
+  intro.querySelector('p').textContent = current.description
+  $('#see-gallery').setAttribute('aria-label','Scroll to the '+current.name+' gallery')
+  grid.setAttribute('aria-label',current.name)
+  backGallery.href = location.hash
   grid.replaceChildren(...current.works.map((work,i) => {
     const b = document.createElement('button')
     b.className = 'work'
@@ -285,7 +228,7 @@ function show(){
     b.onclick = () => detail(work)
     return b
   }))
-  singleAnchor = grid.firstElementChild
+  singleAnchor = intro
   window.scrollTo(0,0)
   revealBanner()
 }
@@ -298,6 +241,9 @@ function cancelSettle(){
   clearTimeout(settleTimer)
   wheelStart = null
 }
+function singleItem(index){
+  return index===0 ? intro : grid.children[index-1]
+}
 function singlePage(){
   return scrollY / grid.firstElementChild.getBoundingClientRect().height
 }
@@ -308,7 +254,7 @@ function scheduleSettle(){
 function settleSingle(){
   const start = wheelStart
   cancelSettle()
-  if(view!=='single' || modal.open || touchScroll.matches) return
+  if(gallery.hidden || view!=='single' || modal.open || touchScroll.matches) return
   const page = singlePage()
   let target = Math.round(page)
   const step = grid.firstElementChild.getBoundingClientRect().height
@@ -316,11 +262,11 @@ function settleSingle(){
     target += Math.sign(page-start)
   }
   if(Math.abs(target-page)*step>1){
-    grid.children[target]?.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'})
+    singleItem(target)?.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'})
   }
 }
 window.addEventListener('wheel',e=>{
-  if(!entrance.hidden || view!=='single' || modal.open || touchScroll.matches || e.ctrlKey || !e.deltaY || menu.contains(e.target)) return
+  if(gallery.hidden || !entrance.hidden || view!=='single' || modal.open || touchScroll.matches || e.ctrlKey || !e.deltaY) return
   if(wheelStart===null){
     const page = singlePage()
     wheelStart = e.deltaY>0 ? Math.floor(page+.005) : Math.ceil(page-.005)
@@ -329,15 +275,15 @@ window.addEventListener('wheel',e=>{
 },{passive:true})
 let galleryWidth = innerWidth, galleryHeight = innerHeight
 window.addEventListener('scroll',()=>{
-  if(!entrance.hidden || view!=='single' || modal.open || touchScroll.matches ||
+  if(gallery.hidden || !entrance.hidden || view!=='single' || modal.open || touchScroll.matches ||
      galleryWidth!==innerWidth || galleryHeight!==innerHeight) return
-  singleAnchor = grid.children[Math.round(singlePage())]
+  singleAnchor = singleItem(Math.round(singlePage()))
   scheduleSettle()
 },{passive:true})
 window.addEventListener('resize',()=>{
   galleryWidth = innerWidth
   galleryHeight = innerHeight
-  if(!entrance.hidden || view!=='single' || modal.open || touchScroll.matches) return
+  if(gallery.hidden || !entrance.hidden || view!=='single' || modal.open || touchScroll.matches) return
   cancelSettle()
   singleAnchor?.scrollIntoView({block:'center',behavior:'instant'})
 })
@@ -417,7 +363,7 @@ const cursor = $('#cursor')
 const footer = $('footer')
 const viewerDialog = $('#viewer')
 for(const svg of document.querySelectorAll('#browse svg')){
-  modal.querySelector('.wordmark').append(svg.cloneNode(true))
+  for(const host of [modal,artist]) host.querySelector('.wordmark').append(svg.cloneNode(true))
 }
 // Native modal dialogs make everything outside them inert. Keep the live
 // contact links and their pointer label inside the topmost dialog.
@@ -458,7 +404,6 @@ grid.onpointermove = e => positionLabel(e.clientX,e.clientY)
 function detail(work){
   cancelSettle()
   clearHover()
-  hideMenu()
   const image = $('#art-image')
   image.src = 'art/'+work.id+'.jpg'
   image.dataset.id = work.id
@@ -478,63 +423,255 @@ async function dismiss(){
   if(!reduced.matches){
     await modal.animate({opacity:[1,0]},{duration:200,easing:'ease-in'}).finished
   }
-  // The palette occupies the same corner as Close. Don't trigger it on reveal.
-  closedAt = performance.now()
   modal.close()
   modal.classList.remove('closing')
 }
 $('#close').onclick = dismiss
 modal.oncancel = e => { e.preventDefault();dismiss() }
 
-// Animate the whole board to the actual logo bounds, including on narrow screens.
-let stopFlight
+// Each pass is a bowed stroke made of overlapping bristles. Keep their
+// lengths and highlights fixed so the paint stays still behind the brush.
+function paintOver(colour, uncover, finish){
+  const canvas = document.createElement('canvas')
+  canvas.className = 'paint-curtain'
+  canvas.setAttribute('aria-hidden','true')
+  const ctx = canvas.getContext('2d')
+  if(!ctx){uncover();finish();return null}
+  const scale = Math.min(devicePixelRatio,1600/Math.max(innerWidth,innerHeight))
+  const w = canvas.width = Math.round(innerWidth*scale)
+  const h = canvas.height = Math.round(innerHeight*scale)
+  const count = 2
+  const step = h/count
+  const strokes = Array.from({length:count},(_,i)=>{
+    const strip = document.createElement('canvas')
+    strip.width = w
+    strip.height = Math.ceil(step*2)
+    const brush = strip.getContext('2d')
+    const bend = (i%2 ? .14 : -.12)*step
+    const edge = new Path2D()
+    edge.moveTo(-2*w,0)
+    brush.fillStyle = colour
+    brush.fillRect(0,step*.28,w,step*1.44)
+    for(let j=0;j<step*1.8;j++){
+      const t = j/(step*1.8)
+      const y = step*(.17+t*1.66)
+      const tip = .08*Math.sin(t*19+i)+.04*Math.cos(t*54)+Math.random()*.09
+      edge.lineTo(w*tip,y)
+      brush.beginPath()
+      brush.moveTo(0,y)
+      brush.quadraticCurveTo(w/2,y+bend,w,y)
+      brush.strokeStyle = colour
+      brush.lineWidth = 2.4
+      brush.stroke()
+      brush.strokeStyle = Math.random()>.52 ? 'white' : '#28132a'
+      brush.globalAlpha = Math.random()*.11
+      brush.lineWidth = 1.35
+      brush.stroke()
+      brush.globalAlpha = 1
+    }
+    edge.lineTo(-2*w,step*2)
+    edge.closePath()
+    return {strip,edge}
+  })
+  function sweep(progress,erase){
+    ctx.globalCompositeOperation = erase ? 'destination-out' : 'source-over'
+    for(let i=0;i<count;i++){
+      const p = Math.min(1,progress*(count+.2)-i)
+      if(p<=0) break
+      const row = erase ? count-1-i : i
+      const {strip,edge} = strokes[row]
+      const end = (p*1.5-.28)*w
+      ctx.save()
+      if((i%2===0)===erase){ctx.translate(w,0);ctx.scale(-1,1)}
+      ctx.transform(1,-.24*step/w,0,1,0,(row-.38)*step)
+      if(p<1){
+        ctx.translate(end,0)
+        ctx.clip(edge)
+        ctx.translate(-end,0)
+      }
+      ctx.drawImage(strip,0,0)
+      ctx.restore()
+    }
+  }
+  document.body.append(canvas)
+  let frame, covered = false
+  const paintMs = 460, wipeStart = paintMs + 50, wipeMs = 380
+  const start = performance.now()
+  function stop(){
+    cancelAnimationFrame(frame)
+    canvas.remove()
+    finish()
+  }
+  function draw(now){
+    const elapsed = now-start
+    if(!covered){
+      ctx.clearRect(0,0,w,h)
+      sweep(Math.min(1,elapsed/paintMs),false)
+      if(elapsed>=paintMs){
+        covered = true
+        uncover()
+      }
+    }
+    if(elapsed>wipeStart) sweep((elapsed-wipeStart)/wipeMs,true)
+    if(elapsed>=wipeStart+wipeMs || reduced.matches) stop()
+    else frame = requestAnimationFrame(draw)
+  }
+  frame = requestAnimationFrame(draw)
+  return stop
+}
+
+
+// Lift the brush free of the board so the landing page can wipe away behind it.
+function rollBrush(finish){
+  const brush = $('#brush')
+  const box = brush.getBoundingClientRect()
+  const roll = brush.firstElementChild.cloneNode(true)
+  roll.classList.add('brush-roll')
+  const width = brush.offsetWidth
+  const height = brush.offsetHeight
+  roll.style.cssText = `width:${width}px;height:${height}px;left:${box.x+(box.width-width)/2}px;top:${box.y+(box.height-height)/2}px`
+  document.body.append(roll)
+  brush.style.visibility = 'hidden'
+  const x = box.x+box.width/2, y = box.y+box.height/2
+  const upright = (dx,angle=66) => `translate(${dx-x}px,${innerHeight/2-y}px) rotate(${angle}deg) scale(${innerHeight/width})`
+  const timing = {duration:820,fill:'both'}
+  const flight = roll.animate([
+    {transform:'rotate(3.6deg)',easing:'ease-in-out'},
+    {transform:upright(0),offset:.38},
+    {transform:upright(innerWidth),opacity:1,offset:.9},
+    {transform:upright(innerWidth*1.2,145),opacity:0}
+  ],timing)
+  const wipe = entrance.animate([
+    {clipPath:'inset(0 0 0 0)',offset:.38},
+    {clipPath:'inset(0 0 0 100%)',offset:.9}, {clipPath:'inset(0 0 0 100%)'}
+  ],timing)
+  return flight.onfinish = ()=>{
+    flight.onfinish = null
+    flight.cancel()
+    wipe.cancel()
+    roll.remove()
+    brush.style.visibility = ''
+    finish()
+  }
+}
+
+let stopTransition
 function route(animate=true){
-  stopFlight?.()
+  stopTransition?.()
   const category = categories[paints.findIndex(link=>link.hash===location.hash)]
-  const opening = Boolean(category)
+  const about = location.hash==='#about'
+  const opening = Boolean(category) || about
   const wasHome = root.classList.contains('landing')
   cancelSettle()
   endViewMotion()
   clearHover()
-  hideMenu()
   document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close())
+  const nameFrom = about && !wasHome && animate && !reduced.matches
+    ? $('#browse').getBoundingClientRect() : null
   entrance.hidden = false
   revealBanner()
   root.classList.remove('landing')
-  if(opening){
+  gallery.hidden = about
+  artist.hidden = !about
+  toggle.hidden = about
+  $('#browse').hidden = about
+  backGallery.hidden = !about
+  document.title = (about ? 'About the artist' : category?.name || 'Art Portfolio') + ' — Panda Shi Berman'
+  if(about){
+    root.classList.remove('single-view')
+    window.scrollTo(0,0)
+    revealBanner()
+  }else if(category){
     current = category
     setView(view)
     show()
   }
 
   function finish(){
-    root.classList.remove('crossing')
+    stopTransition = null
+    root.classList.remove('crossing','returning')
     root.classList.toggle('landing',!opening)
     entrance.hidden = opening
     board.inert = false
     if(animate){
-      const target = opening ? $('#browse') : paints[categories.indexOf(current)]
+      const target = about ? backGallery : opening ? $('#browse') : paints[categories.indexOf(current)]
       target.focus({preventScroll:true})
     }
+  }
+  if(nameFrom?.width){
+    entrance.hidden = true
+    const name = artist.querySelector('.wordmark')
+    const to = name.getBoundingClientRect()
+    const dx = nameFrom.x + nameFrom.width/2 - to.x - to.width/2
+    const dy = nameFrom.y + nameFrom.height/2 - to.y - to.height/2
+    const flight = name.animate([
+      {transform:`translate(${dx}px,${dy}px) scale(${nameFrom.width/to.width})`},
+      {transform:'none'}
+    ],{duration:540,easing:'cubic-bezier(.45,0,.15,1)'})
+    const story = $('.artist-story').animate([{opacity:0,translate:'0 24px'}, {opacity:1,translate:'0 0'}],
+      {delay:220,duration:360,fill:'backwards',easing:'ease-out'})
+    stopTransition = story.onfinish = ()=>{
+      story.onfinish = null
+      flight.cancel()
+      story.cancel()
+      finish()
+    }
+    return
   }
   if(!animate || reduced.matches || wasHome!==opening) return finish()
   root.classList.add('crossing')
   board.inert = true
+  if(opening){
+    stopTransition = about ? rollBrush(finish) : paintOver(current.paint,()=>{entrance.hidden = true},finish)
+    return
+  }
+  root.classList.add('returning')
   const from = board.getBoundingClientRect(), to = mini.getBoundingClientRect()
   const small = 'translate('+(to.x-from.x)+'px,'+(to.y-from.y)+'px) scale('+(to.width/from.width)+')'
-  const timing = {duration:760,easing:'cubic-bezier(.65,0,.18,1)',direction:opening?'normal':'reverse',fill:'both'}
+  const timing = {duration:760,easing:'cubic-bezier(.65,0,.18,1)',direction:'reverse',fill:'both'}
   const backdrop = $('#landing-backdrop').animate([{opacity:1,offset:.15},{opacity:0}],timing)
   const lettering = $('#portfolio-title').animate([{opacity:1},{opacity:0,offset:.45},{opacity:0}],timing)
   const flight = board.animate([{transform:'none'},{transform:small}],timing)
-  stopFlight = flight.onfinish = () => {
-    flight.onfinish = stopFlight = null
+  stopTransition = flight.onfinish = () => {
+    flight.onfinish = stopTransition = null
     flight.cancel()
     lettering.cancel()
     backdrop.cancel()
     finish()
   }
 }
-$('#browse').onclick = () => {
+// Move to the real snap point immediately, then shrink the intro in place.
+let lockUntil = 0
+function enterGallery(){
+  cancelSettle()
+  singleAnchor = grid.firstElementChild
+  const top = intro.getBoundingClientRect().top
+  window.scrollTo({top:grid.offsetTop,behavior:'instant'})
+  bannerY = scrollY
+  positionBanner(banner.offsetHeight)
+  if(reduced.matches) return
+  lockUntil = performance.now()+280
+  const shift = top - intro.getBoundingClientRect().top
+  for(const child of intro.children) child.animate([
+    {transform:`translateY(${shift}px)`,opacity:1},
+    {transform:`translateY(${shift}px) scale(.62)`,opacity:0}
+  ],{duration:180,easing:'ease-out'})
+  const content = view==='single' ? grid.querySelector('.preview') : grid
+  content.animate([{opacity:0,translate:'0 12vh'},{opacity:1,translate:'0 0'}],
+    {delay:85,duration:220,fill:'backwards',easing:'ease-out'})
+}
+$('#see-gallery').onclick = enterGallery
+window.addEventListener('wheel',e=>{
+  if(gallery.hidden || !entrance.hidden || modal.open || e.ctrlKey || e.deltaY<=0) return
+  if(scrollY<=0){
+    e.preventDefault()
+    enterGallery()
+  }else if(performance.now()<lockUntil){
+    e.preventDefault()
+    lockUntil = Math.max(lockUntil,performance.now()+80)
+  }
+},{passive:false})
+logo.onclick = () => {
   history.pushState(null,'',location.pathname+location.search)
   route()
 }
