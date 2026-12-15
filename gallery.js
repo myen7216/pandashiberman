@@ -36,6 +36,12 @@ const toggle = $('#view-toggle')
 const themeToggle = $('#theme-toggle')
 const root = document.documentElement
 
+// Track the actual input so an attached keyboard still gets focus indicators.
+document.addEventListener('pointerdown',event=>{
+  root.classList.toggle('touch-input',event.pointerType==='touch')
+},true)
+document.addEventListener('keydown',()=>root.classList.remove('touch-input'),true)
+
 function labelTheme(){
   const next = root.dataset.theme==='dark' ? 'light' : 'dark'
   themeToggle.title = 'Switch to '+next+' mode'
@@ -65,6 +71,55 @@ for(let i=1;i<6;i++){
   $('#marquee').append(copy)
 }
 
+// Scrub the running marquee itself, wrapping by one full repeat in either direction.
+const strip = $('#marquee')
+let drag, coast, suppressLink = false
+strip.addEventListener('dragstart',e=>e.preventDefault())
+strip.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary || e.button!==0) return
+  suppressLink = false
+  const loop = strip.getAnimations()[0]
+  if(!loop) return
+  cancelAnimationFrame(coast)
+  loop.pause()
+  const period = loop.effect.getTiming().duration
+  const rate = period / (strip.getBoundingClientRect().width/2)
+  drag = {id:e.pointerId,origin:e.clientX,x:e.clientX,time:e.timeStamp,speed:0,loop,
+    move(dx){
+      loop.currentTime = ((loop.currentTime-dx*rate)%period+period)%period
+    }}
+  e.target.setPointerCapture(e.pointerId)
+})
+strip.addEventListener('pointermove',e=>{
+  if(drag?.id!==e.pointerId) return
+  if(!suppressLink && Math.abs(e.clientX-drag.origin)<6) return
+  suppressLink = true
+  const dx = e.clientX-drag.x
+  drag.move(dx)
+  drag.speed = dx/Math.max(8,e.timeStamp-drag.time)
+  drag.x = e.clientX
+  drag.time = e.timeStamp
+})
+strip.addEventListener('lostpointercapture',e=>{
+  if(drag?.id!==e.pointerId) return
+  const spin = drag
+  drag = null
+  let speed = e.timeStamp-spin.time>90 ? 0 : Math.max(-3,Math.min(3,spin.speed))
+  let last = performance.now()
+  function glide(now){
+    if(Math.abs(speed)<.035) return spin.loop.play()
+    const dt = Math.min(40,now-last)
+    last = now
+    spin.move(speed*dt)
+    speed *= Math.exp(-dt/240)
+    coast = requestAnimationFrame(glide)
+  }
+  glide(last)
+})
+strip.addEventListener('click',e=>{
+  if(suppressLink && e.detail) e.preventDefault()
+},true)
+
 const intro = $('#collection-intro')
 const gallery = $('#gallery')
 const artist = $('#artist')
@@ -82,40 +137,14 @@ Promise.allSettled(layers.map(image=>image.decode?.())).then(()=>{
 const mini = document.createElement('span')
 mini.className = 'board'
 mini.append(board.querySelector('.wood').cloneNode(true))
-for(const paint of paints){
+for(const paint of [...paints,$('#brush')]){
   const layer = document.createElement('span')
   layer.style.cssText = paint.style.cssText
+  if(paint.id==='brush') layer.className = 'mini-brush'
   layer.append(paint.firstElementChild.cloneNode(true))
   mini.append(layer)
 }
 logo.append(mini)
-const banner = $('header')
-let bannerY = 0, bannerOffset = 0
-function positionBanner(offset){
-  bannerOffset = offset
-  banner.style.transform = offset ? `translateY(-${offset}px)` : ''
-  grid.style.setProperty('--banner-offset',offset+'px')
-}
-function revealBanner(){
-  bannerY = scrollY
-  positionBanner(0)
-}
-banner.addEventListener('focusin',e=>{
-  if(e.target.matches(':focus-visible')) revealBanner()
-})
-window.addEventListener('scroll',()=>{
-  if(!entrance.hidden || modal.open) return
-  // Clamp overscroll and keep only the travel within one banner height.
-  const y = Math.max(0,Math.min(scrollY,root.scrollHeight-root.clientHeight))
-  if(!gallery.hidden && bannerY===0 && y>0 && y<intro.offsetHeight-1){
-    enterGallery()
-    return
-  }
-  const offset = Math.max(0,Math.min(banner.offsetHeight,y,bannerOffset + y - bannerY))
-  if(offset!==bannerOffset) positionBanner(offset)
-  bannerY = y
-},{passive:true})
-
 function setView(next){
   cancelSettle()
   clearHover()
@@ -200,7 +229,6 @@ toggle.onclick = () => {
     singleAnchor = intro
   }
   else active.scrollIntoView({block:entering?'start':'center',behavior:'instant'})
-  revealBanner()
   if(reduced.matches || !active.querySelector('img').naturalWidth) return
   animateView(active,entering?tiles:visible(),entering?preview.getBoundingClientRect():before)
 }
@@ -230,14 +258,15 @@ function show(){
   }))
   singleAnchor = intro
   window.scrollTo(0,0)
-  revealBanner()
 }
 
 // Touch uses native snapping. Keep wheel and trackpad scrolling free until
 // momentum ends, so a small deliberate wheel movement can still turn a page.
 const touchScroll = matchMedia('(pointer:coarse)')
-let singleAnchor, wheelStart = null, settleTimer
+let singleAnchor, wheelStart = null, settleTimer, snapFrame
 function cancelSettle(){
+  cancelAnimationFrame(snapFrame)
+  snapFrame = null
   clearTimeout(settleTimer)
   wheelStart = null
 }
@@ -249,7 +278,7 @@ function singlePage(){
 }
 function scheduleSettle(){
   clearTimeout(settleTimer)
-  settleTimer = setTimeout(settleSingle,75)
+  settleTimer = setTimeout(settleSingle,48)
 }
 function settleSingle(){
   const start = wheelStart
@@ -258,15 +287,25 @@ function settleSingle(){
   const page = singlePage()
   let target = Math.round(page)
   const step = grid.firstElementChild.getBoundingClientRect().height
-  if(target===start && Math.abs(page-start)>Math.min(65/step,.14)){
+  if(target===start && Math.abs(page-start)>Math.min(38/step,.1)){
     target += Math.sign(page-start)
   }
   if(Math.abs(target-page)*step>1){
-    singleItem(target)?.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'})
+    const item = singleItem(target)
+    if(!item) return
+    const from = scrollY, distance = item.getBoundingClientRect().top
+    const startTime = performance.now()
+    function snap(now){
+      const t = reduced.matches ? 1 : Math.min(1,Math.max(0,(now-startTime)/180))
+      window.scrollTo(0,from+distance*(1-(1-t)**3))
+      snapFrame = t<1 ? requestAnimationFrame(snap) : null
+    }
+    snapFrame = requestAnimationFrame(snap)
   }
 }
 window.addEventListener('wheel',e=>{
   if(gallery.hidden || !entrance.hidden || view!=='single' || modal.open || touchScroll.matches || e.ctrlKey || !e.deltaY) return
+  if(snapFrame) cancelSettle()
   if(wheelStart===null){
     const page = singlePage()
     wheelStart = e.deltaY>0 ? Math.floor(page+.005) : Math.ceil(page-.005)
@@ -278,7 +317,7 @@ window.addEventListener('scroll',()=>{
   if(gallery.hidden || !entrance.hidden || view!=='single' || modal.open || touchScroll.matches ||
      galleryWidth!==innerWidth || galleryHeight!==innerHeight) return
   singleAnchor = singleItem(Math.round(singlePage()))
-  scheduleSettle()
+  if(!snapFrame) scheduleSettle()
 },{passive:true})
 window.addEventListener('resize',()=>{
   galleryWidth = innerWidth
@@ -559,28 +598,29 @@ let stopTransition
 function route(animate=true){
   stopTransition?.()
   const category = categories[paints.findIndex(link=>link.hash===location.hash)]
+  const wasArtist = !artist.hidden
   const about = location.hash==='#about'
+  // Keep the outgoing page underneath the palette until the backdrop covers it.
+  const showArtist = about || (wasArtist && !category)
   const opening = Boolean(category) || about
   const wasHome = root.classList.contains('landing')
   cancelSettle()
   endViewMotion()
   clearHover()
   document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close())
-  const nameFrom = about && !wasHome && animate && !reduced.matches
-    ? $('#browse').getBoundingClientRect() : null
+  const nameFrom = !wasHome && animate && !reduced.matches && (about || (wasArtist && category))
+    ? (about ? $('#browse') : artist.querySelector('.wordmark')).getBoundingClientRect() : null
   entrance.hidden = false
-  revealBanner()
   root.classList.remove('landing')
-  gallery.hidden = about
-  artist.hidden = !about
-  toggle.hidden = about
-  $('#browse').hidden = about
-  backGallery.hidden = !about
+  gallery.hidden = showArtist
+  artist.hidden = !showArtist
+  toggle.hidden = showArtist
+  $('#browse').hidden = showArtist
+  backGallery.hidden = !showArtist
   document.title = (about ? 'About the artist' : category?.name || 'Art Portfolio') + ' — Panda Shi Berman'
   if(about){
     root.classList.remove('single-view')
     window.scrollTo(0,0)
-    revealBanner()
   }else if(category){
     current = category
     setView(view)
@@ -600,7 +640,7 @@ function route(animate=true){
   }
   if(nameFrom?.width){
     entrance.hidden = true
-    const name = artist.querySelector('.wordmark')
+    const name = about ? artist.querySelector('.wordmark') : $('#browse')
     const to = name.getBoundingClientRect()
     const dx = nameFrom.x + nameFrom.width/2 - to.x - to.width/2
     const dy = nameFrom.y + nameFrom.height/2 - to.y - to.height/2
@@ -608,7 +648,7 @@ function route(animate=true){
       {transform:`translate(${dx}px,${dy}px) scale(${nameFrom.width/to.width})`},
       {transform:'none'}
     ],{duration:540,easing:'cubic-bezier(.45,0,.15,1)'})
-    const story = $('.artist-story').animate([{opacity:0,translate:'0 24px'}, {opacity:1,translate:'0 0'}],
+    const story = (about ? $('.artist-story') : gallery).animate([{opacity:0,translate:'0 24px'}, {opacity:1,translate:'0 0'}],
       {delay:220,duration:360,fill:'backwards',easing:'ease-out'})
     stopTransition = story.onfinish = ()=>{
       story.onfinish = null
@@ -640,37 +680,9 @@ function route(animate=true){
     finish()
   }
 }
-// Move to the real snap point immediately, then shrink the intro in place.
-let lockUntil = 0
-function enterGallery(){
-  cancelSettle()
-  singleAnchor = grid.firstElementChild
-  const top = intro.getBoundingClientRect().top
-  window.scrollTo({top:grid.offsetTop,behavior:'instant'})
-  bannerY = scrollY
-  positionBanner(banner.offsetHeight)
-  if(reduced.matches) return
-  lockUntil = performance.now()+280
-  const shift = top - intro.getBoundingClientRect().top
-  for(const child of intro.children) child.animate([
-    {transform:`translateY(${shift}px)`,opacity:1},
-    {transform:`translateY(${shift}px) scale(.62)`,opacity:0}
-  ],{duration:180,easing:'ease-out'})
-  const content = view==='single' ? grid.querySelector('.preview') : grid
-  content.animate([{opacity:0,translate:'0 12vh'},{opacity:1,translate:'0 0'}],
-    {delay:85,duration:220,fill:'backwards',easing:'ease-out'})
+$('#see-gallery').onclick = () => {
+  grid.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'})
 }
-$('#see-gallery').onclick = enterGallery
-window.addEventListener('wheel',e=>{
-  if(gallery.hidden || !entrance.hidden || modal.open || e.ctrlKey || e.deltaY<=0) return
-  if(scrollY<=0){
-    e.preventDefault()
-    enterGallery()
-  }else if(performance.now()<lockUntil){
-    e.preventDefault()
-    lockUntil = Math.max(lockUntil,performance.now()+80)
-  }
-},{passive:false})
 logo.onclick = () => {
   history.pushState(null,'',location.pathname+location.search)
   route()

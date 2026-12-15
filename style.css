@@ -4,6 +4,7 @@
 @property --paper{syntax:"<color>";inherits:true;initial-value:#EDEED7}
 @property --ink{syntax:"<color>";inherits:true;initial-value:#3B3B28}
 :root{
+  -webkit-tap-highlight-color:transparent;
   transition:--paper .2s ease-in-out,--ink .2s ease-in-out;
   --light:#EDEED7;--dark:#3B3B28;
   --paper:var(--light);--ink:var(--dark);color-scheme:light;
@@ -15,6 +16,8 @@
 body{background:var(--paper);color:var(--ink);margin:0;font:500 15px Satoshi,Arial,sans-serif}
 button,a{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-decoration:none;touch-action:manipulation}
 button:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:5px}
+/* Dialog autofocus can inherit a focus ring after a tap on mobile. */
+.touch-input :is(button,a):focus{outline:none}
 button,.toolbar,header,footer{display:flex;align-items:center;gap:10px}
 .icon{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 header,footer,.toolbar{padding:0 var(--edge);height:var(--bar);z-index:3}
@@ -101,8 +104,7 @@ html.landing,html.crossing{overflow:hidden}
   width:calc(var(--w) / 725 * 100%);height:calc(var(--h) / 558 * 100%)
 }
 .board a{
-  border-radius:12%;transition:transform .34s var(--ease),filter .34s var(--ease);
-  -webkit-tap-highlight-color:transparent
+  border-radius:12%;transition:transform .34s var(--ease),filter .34s var(--ease)
 }
 @media(hover:hover){
   .board a:hover{transform:translateY(-3%) scale(1.08);filter:drop-shadow(0 7px 7px #120d0066)}
@@ -135,6 +137,7 @@ footer{
   inset:auto 0 0;padding:0;overflow:hidden;height:var(--footer);
   font-size:clamp(29px,3.22vw,68px);line-height:1;letter-spacing:-.028em
 }
+#marquee,#marquee a{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #marquee{display:flex;width:max-content;animation:loop 65s linear infinite;white-space:nowrap}
 .contacts,.contacts a{display:flex;align-items:center;flex:none}
 .contacts a{position:relative;gap:.12em;padding-right:.12em;height:var(--footer)}
@@ -190,7 +193,7 @@ html.single-view{scroll-padding-block:0 var(--footer)}
 }
 .single .frame{
   /* Keep snap points fixed while centring the image below the visible banner. */
-  translate:0 calc(max(0px,var(--bar) - var(--banner-offset,0px)) / 2);
+  translate:0 calc(var(--bar) / 2);
   position:relative;width:calc(var(--image-limit) * var(--ratio));
   max-width:100%;min-width:min(180px,100%);pointer-events:auto
 }
@@ -215,7 +218,7 @@ dialog::backdrop{background:transparent}
 .toolbar .wordmark{width:min(224px,calc(var(--bar) * 3),50vw)}
 #close{position:absolute;left:var(--edge);padding:8px 0;gap:5px;font-size:15px;transition:scale .24s var(--ease)}
 #close .icon{transition:rotate .4s var(--ease),background .25s,color .25s;width:32px;height:32px;border-radius:50%;padding:6px}
-#close:hover .icon,#close:focus-visible .icon{rotate:90deg;background:var(--ink);color:var(--paper)}
+:root:not(.touch-input) #close:is(:hover,:focus-visible) .icon{rotate:90deg;background:var(--ink);color:var(--paper)}
 #close:active{scale:.9}
 article{
   display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);align-items:center;
@@ -300,7 +303,7 @@ dd{margin:0}
 #back-gallery{justify-self:center;white-space:nowrap}
 #back-gallery:hover,.artist-story a{text-decoration:underline;text-underline-offset:.22em}
 #gallery{padding-top:0}
-#gallery .grid{padding-top:var(--edge);min-height:calc(100dvh - var(--footer) - 62px);align-content:start}
+#gallery .grid{scroll-margin-top:var(--bar);padding-top:var(--edge);min-height:calc(100dvh - var(--footer) - 62px);align-content:start}
 #collection-intro{
   height:calc(100dvh - var(--footer));padding:var(--bar) 0 0;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -323,17 +326,34 @@ dd{margin:0}
 #see-gallery{width:52px;height:52px;justify-content:center;margin-top:5dvh;color:var(--accent);transition:translate .25s}
 #see-gallery svg{width:70%}
 #see-gallery:hover{translate:0 5px}
-#artist{padding:calc(var(--bar) + 7vh) 7vw calc(var(--footer) + 8vh)}
-#artist .wordmark{width:min(82vw,950px);height:auto;aspect-ratio:1870/315;margin:0 auto 8vh}
-.artist-story{max-width:1060px;margin:auto;display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:7vw}
-.artist-story img{width:100%;display:block}
-.artist-story h2{font-size:clamp(36px,4.5vw,66px)}
-.artist-story p,.artist-story a{font-size:clamp(17px,1.4vw,22px);line-height:1.55}
-.artist-story a{display:inline-block;margin-top:10px}
+#artist{
+  --room:calc(100dvh - var(--bar) - var(--footer));
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(10px,4dvh,48px);padding:calc(var(--bar) + 2dvh) 5vw calc(var(--footer) + 2dvh)
+}
+#artist .wordmark{width:min(82vw,85dvh,950px);height:auto;aspect-ratio:1870/315;margin:0}
+.artist-story{width:min(100%,1060px);display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:5vw}
+.artist-story img{width:100%;max-height:calc(var(--room) - 23dvh);object-fit:contain;display:block}
+.artist-story h2{font-size:clamp(26px,min(4.5vw,6dvh),66px);margin:0;line-height:1.05}
+.artist-story p,.artist-story a{font-size:clamp(15px,min(1.5vw,2.5dvh),22px);line-height:1.4}
+.artist-story p{margin:.8em 0}
+.artist-story a{display:inline-block}
 @media(max-width:760px){
   #browse{width:min(46vw,200px)}
-  .artist-story{display:flex;flex-direction:column-reverse;align-items:stretch}
-  #artist .wordmark{margin-bottom:5vh}
+}
+@media(max-width:760px) and (orientation:portrait){
+  #artist{gap:2.5dvh}
+  .artist-story{display:flex;flex-direction:column-reverse;text-align:center;gap:2dvh}
+  .artist-story img{max-height:clamp(86px,calc(var(--room) - 400px),34dvh)}
+  .artist-story p{margin:.6em auto;max-width:35em;text-wrap:pretty}
+}
+@media(max-height:550px){
+  #artist{gap:1.5dvh;padding-inline:3vw}
+  #artist .wordmark{width:52dvh}
+  .artist-story{grid-template-columns:1fr 1.8fr;gap:3vw}
+  .artist-story img{max-height:calc(var(--room) - 15dvh)}
+  .artist-story p,.artist-story a{font-size:clamp(12px,3.5dvh,16px);line-height:1.25}
+  .artist-story p{margin:.5em 0}
 }
 @media(max-height:550px){
   #collection-intro h1{font-size:min(var(--title-size),18dvh)}
@@ -355,7 +375,7 @@ dd{margin:0}
 
 html{scrollbar-width:none}
 html::-webkit-scrollbar{display:none}
-#brush{
+#brush,.mini-brush{
   rotate:3.6deg;
   clip-path:polygon(0 0,15% 0,100% 85%,100% 100%,92% 100%,0 12%)
 }
