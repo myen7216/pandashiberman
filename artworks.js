@@ -112,7 +112,7 @@ const works = [
     "id": 5975,
     "width": 1500, "height": 1263,
     "title": "Apples...",
-    "created": "",
+    "created": "November 2024",
     "photographed": "13 November 2024",
     "materials": "Acrylic on unstretched canvas",
     "description": "These paintings were created using popsicle sticks and eyedroppers for the splatter effect. The tediousness of painting on unprimed canvas reminded me of how hardworking certain people in my life are such as my mother, which is why I wanted to depict cut and peeled fruit in my paintings, as a reminder of the things that she does for me."
