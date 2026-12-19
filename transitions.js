@@ -107,33 +107,41 @@ export function paintOver(colour, uncover, finish, reducedMotion){
 }
 
 
-// Lift the brush free of the board so the landing page can wipe away behind it.
+// Move the brush and the clipping window as one layer. Counter-translate
+// the contents so the palette stays still as the brush reveals About.
 export function rollBrush(entrance, brush, finish){
   const box = brush.getBoundingClientRect()
   const roll = brush.firstElementChild.cloneNode(true)
   roll.classList.add('brush-roll')
   const width = brush.offsetWidth
   const height = brush.offsetHeight
-  roll.style.cssText = `width:${width}px;height:${height}px;left:${box.x+(box.width-width)/2}px;top:${box.y+(box.height-height)/2}px`
-  document.body.append(roll)
-  brush.style.visibility = 'hidden'
   const x = box.x+box.width/2, y = box.y+box.height/2
-  const upright = dx => `translate(${dx-x}px,${innerHeight/2-y}px) rotate(66deg) scale(${innerHeight/width})`
+  roll.style.cssText = `width:${width}px;height:${height}px;left:${x-width/2}px;top:${y-height/2}px`
+  entrance.append(roll)
+  brush.style.visibility = 'hidden'
+
+  const lift = .38
   const timing = {duration:630,fill:'both'}
+  const screenHeight = entrance.clientHeight
+  const travel = entrance.clientWidth+screenHeight*.07
+  // The painted shaft sits slightly off centre in its transparent SVG frame.
+  const upright = `translate(${-x-screenHeight*.013}px,${screenHeight/2-y}px) rotate(67.5deg) scale(${screenHeight/width})`
   const flight = roll.animate([
     {transform:'rotate(3.6deg)',easing:'ease-in-out'},
-    {transform:upright(0),offset:.38},
-    {transform:upright(innerWidth),offset:.9},
-    {transform:upright(innerWidth+Math.max(innerWidth*.1923,innerHeight*.1))}
+    {transform:upright,offset:lift},
+    {transform:upright}
   ],timing)
-  const wipe = entrance.animate([
-    {clipPath:'inset(0 0 0 0)',offset:.38},
-    {clipPath:'inset(0 0 0 100%)',offset:.9}, {clipPath:'inset(0 0 0 100%)'}
-  ],timing)
-  return flight.onfinish = ()=>{
-    flight.onfinish = null
-    flight.cancel()
-    wipe.cancel()
+  const sweep = distance => [
+    {transform:'translate3d(0,0,0)',offset:0},
+    {transform:'translate3d(0,0,0)',offset:lift},
+    {transform:`translate3d(${distance}px,0,0)`}
+  ]
+  const wipe = entrance.animate(sweep(travel),timing)
+  const contents = [...entrance.querySelector('.landing-window').children]
+    .map(el=>el.animate(sweep(-travel),timing))
+  return wipe.onfinish = ()=>{
+    wipe.onfinish = null
+    for(const animation of [wipe,flight,...contents]) animation.cancel()
     roll.remove()
     brush.style.visibility = ''
     finish()

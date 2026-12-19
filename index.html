@@ -2,9 +2,12 @@
 <html lang="en" class="landing">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Panda Shi Berman</title>
-  <link rel="icon" type="image/png" sizes="64x64" href="art/palette-favicon.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="art/palette-favicon.png?v=2">
   <script>
     // Restore the chosen colours before the first paint.
     try {
@@ -12,57 +15,59 @@
     } catch {}
   </script>
   <link rel="preload" as="image" href="art/paint/palette-display.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=21a570e03f89">
-  <link rel="modulepreload" href="artworks.js?v=b4fdc585c1c4">
-  <link rel="modulepreload" href="inspect.js?v=4913a32c5ac9">
-  <link rel="modulepreload" href="transitions.js?v=2e9887fe53da">
-  <script type="module" src="gallery.js?v=5f03cd5cf4ee"></script>
+  <link rel="stylesheet" href="style.css?v=eb4da3de6816">
+  <link rel="modulepreload" href="artworks.js?v=864738737868">
+  <link rel="modulepreload" href="inspect.js?v=2c11c792bdff">
+  <link rel="modulepreload" href="transitions.js?v=b034f8ff7977">
+  <script type="module" src="gallery.js?v=2289b7c431bf"></script>
 </head>
 <body>
   <nav id="entrance" aria-label="Choose an art collection">
-    <div id="landing-backdrop">
-      <img id="landing-art" src="art/background-display.webp" alt="" decoding="async">
-    </div>
-    <div class="board">
-      <img id="portfolio-title" src="art/portfolio-title.webp" alt="Panda’s Portfolio" decoding="async">
-      <svg class="wood" viewBox="220 77 2022 1556" aria-hidden="true">
-        <image href="art/paint/palette-display.webp" width="2420" height="1668"/>
-      </svg>
-      <a href="#all-works" aria-label="All Works" style="--x:77;--y:285;--w:188;--h:177">
-        <svg viewBox="-107 842 1092 1028" aria-hidden="true">
-          <image href="art/paint/whiteALLWORK-display.webp" width="1668" height="2420" transform="rotate(20)"/>
+    <div class="landing-window">
+      <div id="landing-backdrop">
+        <img id="landing-art" src="art/background-display.webp" alt="" decoding="async">
+      </div>
+      <div class="board">
+        <img id="portfolio-title" src="art/portfolio-title.webp" alt="Panda’s Portfolio" decoding="async">
+        <svg class="wood" viewBox="220 77 2022 1556" aria-hidden="true">
+          <image href="art/paint/palette-display.webp" width="2420" height="1668"/>
         </svg>
-      </a>
-      <a href="#inking" aria-label="Inking" style="--x:24;--y:91;--w:172;--h:182">
-        <svg viewBox="-82 910 884 939" aria-hidden="true">
-          <image href="art/paint/inking-blue-display.webp" width="1668" height="2420" transform="rotate(19)"/>
-        </svg>
-      </a>
-      <a href="#still-life" aria-label="Still Life" style="--x:224;--y:60;--w:120;--h:193">
-        <svg viewBox="467 581 682 1092" aria-hidden="true">
-          <image href="art/paint/orangeSTILLLIFE-display.webp" width="1668" height="2420" transform="rotate(-1)"/>
-        </svg>
-      </a>
-      <a href="#landscape" aria-label="Landscape" style="--x:403;--y:35;--w:183;--h:158">
-        <svg viewBox="280 664 1152 997" aria-hidden="true">
-          <image href="art/paint/greenLANDSCAPE-display.webp" width="1668" height="2420"/>
-        </svg>
-      </a>
-      <a href="#abstract" aria-label="Abstract" style="--x:479;--y:167;--w:186;--h:160">
-        <svg viewBox="303 760 1151 992" aria-hidden="true">
-          <image href="art/paint/purpleABSTRACT-display.webp" width="1668" height="2420"/>
-        </svg>
-      </a>
-      <a href="#wip" aria-label="Work in Progress" style="--x:244;--y:370;--w:123;--h:172">
-        <svg viewBox="570 616 807 1127" aria-hidden="true">
-          <image href="art/paint/pinkWIP-display.webp" width="1668" height="2420"/>
-        </svg>
-      </a>
-      <a id="brush" href="#about" aria-label="About the artist" style="--x:181;--y:249;--w:546;--h:243">
-        <svg viewBox="330 470 1730 770" aria-hidden="true">
-          <image href="art/about-brush-display.webp" width="2420" height="1668"/>
-        </svg>
-      </a>
+        <a href="#all-works" aria-label="All Works" style="--x:70;--y:286;--w:199;--h:170">
+          <svg viewBox="-112 838 1200 1025" aria-hidden="true">
+            <image href="art/paint/whiteALLWORK-display.webp?v=2" width="1668" height="2420" transform="rotate(20)"/>
+          </svg>
+        </a>
+        <a href="#inking" aria-label="Inking" style="--x:24;--y:91;--w:172;--h:182">
+          <svg viewBox="-82 910 884 939" aria-hidden="true">
+            <image href="art/paint/inking-blue-display.webp" width="1668" height="2420" transform="rotate(19)"/>
+          </svg>
+        </a>
+        <a href="#still-life" aria-label="Still Life" style="--x:224;--y:60;--w:120;--h:193">
+          <svg viewBox="467 581 682 1092" aria-hidden="true">
+            <image href="art/paint/orangeSTILLLIFE-display.webp" width="1668" height="2420" transform="rotate(-1)"/>
+          </svg>
+        </a>
+        <a href="#landscape" aria-label="Landscape" style="--x:403;--y:35;--w:183;--h:158">
+          <svg viewBox="280 664 1152 997" aria-hidden="true">
+            <image href="art/paint/greenLANDSCAPE-display.webp" width="1668" height="2420"/>
+          </svg>
+        </a>
+        <a href="#abstract" aria-label="Abstract" style="--x:479;--y:167;--w:186;--h:160">
+          <svg viewBox="303 760 1151 992" aria-hidden="true">
+            <image href="art/paint/purpleABSTRACT-display.webp" width="1668" height="2420"/>
+          </svg>
+        </a>
+        <a href="#wip" aria-label="Work in Progress" style="--x:244;--y:370;--w:123;--h:172">
+          <svg viewBox="570 616 807 1127" aria-hidden="true">
+            <image href="art/paint/pinkWIP-display.webp" width="1668" height="2420"/>
+          </svg>
+        </a>
+        <a id="brush" href="#about" aria-label="About the artist" style="--x:181;--y:249;--w:546;--h:243">
+          <svg viewBox="330 470 1730 770" aria-hidden="true">
+            <image href="art/about-brush-display.webp" width="2420" height="1668"/>
+          </svg>
+        </a>
+      </div>
     </div>
   </nav>
   <header>
@@ -110,7 +115,9 @@
   <main id="artist" hidden>
     <h1 class="wordmark" aria-label="Panda Shi Berman"></h1>
     <div class="artist-story">
-      <img src="art/preview/5992-960.webp" decoding="async" alt="Brushes and mixed paint surrounding a night scene on Panda’s studio table" loading="lazy">
+      <div class="artist-portrait">
+        <img src="art/panda-portrait.webp" decoding="async" alt="Panda Shi Berman holding her watercolour landscape" loading="lazy">
+      </div>
       <div>
         <h2>About the artist</h2>
         <p>Panda Shi Berman draws, paints and makes prints. Her subjects range from objects on the kitchen table to the creatures that turn up in her sketchbooks.</p>
@@ -125,23 +132,25 @@
       <button id="close" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg> Close</button>
       <a class="wordmark" href="#about" title="About the artist" aria-label="Panda Shi Berman — About the artist"></a>
     </div>
-    <article>
-      <button id="inspect" aria-label="Zoom into artwork" title="Zoom into artwork">
-        <img id="art-image" alt="">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10" cy="10" r="7.5"/><path d="M7 10h6M10 7v6M16 16l6 6"/>
-        </svg>
-      </button>
-      <div class="notes">
-        <h2 id="art-title"></h2>
-        <dl>
-          <dt>Date made</dt><dd id="created"></dd>
-          <dt>Materials</dt><dd id="materials"></dd>
-          <dt>Photographed</dt><dd id="photographed"></dd>
-        </dl>
-        <p id="description"></p>
-      </div>
-    </article>
+    <div class="detail-scroll">
+      <article>
+        <button id="inspect" aria-label="Zoom into artwork" title="Zoom into artwork">
+          <img id="art-image" alt="">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10" cy="10" r="7.5"/><path d="M7 10h6M10 7v6M16 16l6 6"/>
+          </svg>
+        </button>
+        <div class="notes">
+          <h2 id="art-title"></h2>
+          <dl>
+            <dt>Date made</dt><dd id="created"></dd>
+            <dt>Materials</dt><dd id="materials"></dd>
+            <dt>Photographed</dt><dd id="photographed"></dd>
+          </dl>
+          <p id="description"></p>
+        </div>
+      </article>
+    </div>
   </dialog>
   <dialog closedby="closerequest" id="viewer" aria-label="Inspect artwork">
     <div class="dialog-surface" aria-hidden="true"></div>

@@ -11,23 +11,36 @@ html::-webkit-scrollbar,dialog::-webkit-scrollbar{display:none;width:0;height:0}
   transition:--paper .2s ease-in-out,--ink .2s ease-in-out;
   --light:#EDEED7;--dark:#3B3B28;
   --paper:var(--light);--ink:var(--dark);color-scheme:light;
-  --edge:4vw;--footer:clamp(42px,4.1vw,84px);--logo:calc(var(--bar)*.8);--gap:16px;
+  --safe-top:max(env(safe-area-inset-top,0px),env(safe-area-max-inset-top,0px));
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --edge:4vw;--strip-height:clamp(42px,4.1vw,84px);--logo:calc(var(--controls)*.8);--gap:16px;
+  --footer:calc(var(--strip-height) + var(--safe-bottom));
+  --controls:76px;--bar:calc(var(--controls) + var(--safe-top));
   --motion:.38s var(--ease);
-  --bar:76px;--ease:cubic-bezier(.22,.72,.15,1)
+  --ease:cubic-bezier(.22,.72,.15,1)
 }
 :root[data-theme="dark"]{--paper:var(--dark);--ink:var(--light);color-scheme:dark}
 body{background:var(--paper);color:var(--ink);margin:0;font:500 15px Satoshi,Arial,sans-serif}
 button,a{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-decoration:none;touch-action:manipulation}
 button:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:5px}
-/* Dialog autofocus can inherit a focus ring after a tap on mobile. */
-.touch-input :is(button,a):focus{outline:none}
+/* Keep restored focus quiet after a tap or Escape. */
+:is(.touch-input,.escape-input) :is(button,a):focus{outline:none}
 button,.toolbar,header,footer{display:flex;align-items:center;gap:10px}
 .icon{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 /* Header and shared controls */
 header,footer,.toolbar{padding:0 var(--edge);height:var(--bar);z-index:3}
+/* The painted background reaches the screen edge. Controls clear the sensor area. */
+header,.toolbar{
+  padding-top:var(--safe-top);
+  padding-inline:max(var(--edge),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))
+}
 header,footer{position:fixed;inset:0 0 auto;background:var(--paper)}
 header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
 .banner-art{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;background:var(--paper)}
+@media(pointer:coarse){
+  /* Extend the painted layer through the status area, independently of the controls. */
+  .banner-art{top:calc(-1 * max(100px,var(--safe-top)));transform:translateZ(0)}
+}
 .banner-art::before{
   content:"";position:absolute;inset:0;
   background:url(art/background-display.webp) center / cover no-repeat;
@@ -58,10 +71,8 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
 /* Both sizes use the same 725 x 558 layout. Each paint includes its hand lettering. */
 html.landing,html.crossing{overflow:hidden}
 .landing :is(header,main,footer,#cursor),.returning #logo .board{visibility:hidden}
-#entrance{
-  position:fixed;inset:0;z-index:10;display:grid;place-items:center;
-  overflow:hidden;color:var(--light)
-}
+#entrance{position:fixed;inset:0;z-index:10;color:var(--light)}
+.landing-window{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
 #landing-backdrop{isolation:isolate;position:absolute;inset:0;overflow:hidden;background:var(--dark);pointer-events:none}
 #landing-art{display:block;width:100%;height:100%;object-fit:cover}
 @media(prefers-reduced-motion:no-preference){
@@ -99,7 +110,7 @@ html.landing,html.crossing{overflow:hidden}
   clip-path:polygon(0 0,15% 0,100% 85%,100% 100%,92% 100%,0 12%)
 }
 #brush:focus-visible{filter:drop-shadow(0 0 5px white)}
-.brush-roll{position:fixed;z-index:12;pointer-events:none}
+.brush-roll{position:absolute;z-index:12;pointer-events:none}
 .paint-curtain{position:fixed;inset:0;width:100%;height:100%;z-index:20}
 
 .board{display:block;position:relative;aspect-ratio:725/558}
@@ -128,7 +139,7 @@ html.landing,html.crossing{overflow:hidden}
 .board a:active{transform:scale(.96);transition-duration:.1s}
 .wordmark{display:flex;align-items:center;
   grid-column:2;justify-self:center;position:relative;min-width:0;
-  width:min(224px,calc(var(--bar) * 3),32vw);max-width:100%;height:44px
+  width:min(224px,calc(var(--controls) * 3),32vw);max-width:100%;height:44px
 }
 .wordmark svg{position:absolute;width:100%;overflow:hidden;pointer-events:none;transition:opacity .2s ease-in-out}
 /* Level the final “an” from the right edge of the m in both versions. */
@@ -154,13 +165,18 @@ html.landing,html.crossing{overflow:hidden}
 main{min-height:100dvh;padding:calc(var(--bar) + 24px) var(--edge) calc(var(--footer) + 62px)}
 /* Scrolling contact links */
 footer{
-  inset:auto 0 0;padding:0;overflow:hidden;height:var(--footer);
+  inset:auto 0 0;padding:0 0 var(--safe-bottom);overflow:hidden;height:var(--footer);
   font-size:clamp(29px,3.22vw,68px);line-height:1;letter-spacing:-.028em
+}
+/* Keep the fixed backing and moving links together during mobile viewport changes. */
+@media(pointer:coarse){
+  footer{transform:translateZ(0);backface-visibility:hidden;box-shadow:0 var(--strip-height) var(--paper)}
+  #marquee{will-change:transform}
 }
 #marquee,#marquee a{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #marquee{display:flex;width:max-content;animation:loop 65s linear infinite;white-space:nowrap}
 .contacts,.contacts a{display:flex;align-items:center;flex:none}
-.contacts a{position:relative;gap:.12em;padding-right:.12em;height:var(--footer)}
+.contacts a{position:relative;gap:.12em;padding-right:.12em;height:var(--strip-height)}
 /* Use the hand-drawn silhouettes in the top row of the supplied sprite. */
 .contacts a::before{
   content:"";width:.9em;height:.9em;background:currentColor;
@@ -178,6 +194,20 @@ footer{
 }
 footer:focus-within .contacts a:focus-visible{outline-offset:-3px}
 @keyframes loop{to{transform:translateX(-50%)}}
+/* Keep each collection's blurred artwork inside its intro. */
+#collection-intro{
+  position:relative;isolation:isolate;overflow:clip;
+  margin-inline:calc(-1 * var(--edge));padding-inline:var(--edge)
+}
+#collection-intro::before{
+  content:"";position:absolute;inset:-4vmax;z-index:-1;pointer-events:none;
+  background:var(--intro-art,none) center 46% / cover no-repeat;
+  filter:blur(clamp(10px,1.5vmax,26px));opacity:.6;
+  mask-image:linear-gradient(black 25%,#0009 62%,#0007 80%,black)
+}
+/* Keep the photographed paper edges outside the intro. */
+#collection-intro:is([data-cover="5983"],[data-cover="5972"])::before{inset:-16vmax}
+:root[data-theme="dark"] #collection-intro::before{opacity:.48;filter:blur(clamp(10px,1.5vmax,26px)) brightness(.65)}
 /* Collections and artwork layouts */
 #gallery{padding-top:0}
 #gallery .grid{scroll-margin-top:var(--bar);padding-top:var(--edge);min-height:calc(100dvh - var(--footer) - 62px);align-content:start}
@@ -204,14 +234,40 @@ footer:focus-within .contacts a:focus-visible{outline-offset:-3px}
 #see-gallery svg{width:70%}
 #see-gallery:is(:hover,:focus-visible){background:color-mix(in srgb,currentColor 9%,transparent)}
 #see-gallery:hover{translate:0 4px}
-/* Frame the hand lettering within the original transparent sheet. */
-#collection-intro[data-collection="still-life"] h1{padding:0}
-#collection-intro[data-collection="still-life"] h1 span{
-  display:block;width:min(78vw,72dvh,780px);aspect-ratio:2100/650;
-  background:url(art/still-life-title.webp) 45% 44% / 115.24% auto no-repeat;
-  font-size:0
+/* Frame each transparent sheet around the lettering, keeping the heading text accessible. */
+#collection-intro[data-collection="still-life"]{
+  --lettering:url(art/still-life-title.webp) 45% 44% / 115.24% auto;
+  --ratio:2100/650;--dark-filter:brightness(1.45)
 }
-:root[data-theme="dark"] #collection-intro[data-collection="still-life"] h1 span{filter:brightness(1.45)}@media(max-height:550px){
+#collection-intro[data-collection="all-works"]{
+  --lettering:url(art/all-works-title.webp) 23% 44% / 109.5% auto;
+  --ratio:2210/700
+}
+#collection-intro[data-collection="landscape"]{
+  --lettering:url(art/landscape-title.webp) 59% 35.6% / 109% auto;
+  --ratio:2220/1080
+}
+#collection-intro[data-collection="inking"]{
+  --lettering:url(art/inking-title.webp) 67.4% 47% / 114.69% auto;
+  --ratio:2110/1210;--height-limit:61dvh;--dark-filter:contrast(.45) brightness(1.42)
+}
+#collection-intro[data-collection="wip"]{
+  --lettering:url(art/wip-title.webp) 42% 32% / 104.31% auto;
+  --ratio:2320/1460;--height-limit:56dvh;--dark-filter:contrast(.58) brightness(1.55)
+}
+#collection-intro[data-collection]:not([data-collection="abstract"]) h1{padding:0}
+#collection-intro[data-collection]:not([data-collection="abstract"]) h1 span{
+  display:block;width:min(78vw,var(--height-limit,72dvh),780px);aspect-ratio:var(--ratio);
+  background:var(--lettering) no-repeat;font-size:0
+}
+:root:not([data-theme="dark"]) #collection-intro[data-collection="all-works"] h1 span{
+  --outline:clamp(1px,.2vw,2.5px);
+  filter:brightness(0)
+    drop-shadow(var(--outline) 0 0 white) drop-shadow(calc(-1 * var(--outline)) 0 0 white)
+    drop-shadow(0 var(--outline) 0 white) drop-shadow(0 calc(-1 * var(--outline)) 0 white)
+}
+:root[data-theme="dark"] #collection-intro h1 span{filter:var(--dark-filter,none)}
+@media(max-height:550px){
   #collection-intro h1{font-size:min(var(--title-size),18dvh)}
   #collection-intro p{max-width:44em;font-size:15px}
   #see-gallery{height:36px;margin-top:2dvh}
@@ -237,16 +293,17 @@ footer:focus-within .contacts a:focus-visible{outline-offset:-3px}
   font-size:10px;text-transform:uppercase;letter-spacing:.04em;padding:7px 12px;opacity:0;transition:opacity .22s
 }
 @media(hover:hover) and (pointer:fine){
-  .grid .work:not(.focused,:focus-visible) .meta b, .single .work:not(:hover,:focus-visible) .meta b{transform:translateY(100%);opacity:0}
+  .grid .work:not(.focused,:focus-visible) .meta b,
+  .single .work:not(:hover,:focus-visible) .meta b,
+  .escape-input .work .meta b{transform:translateY(100%);opacity:0}
   .meta b{transition:transform .44s var(--ease),opacity .3s}
   .grid .focused .preview{translate:0 -5px}
-  body:not(:has(dialog[open])):has(.grid .focused,.single .work:hover) #cursor,
+  :root:not(.escape-input) body:not(:has(dialog[open])):has(.grid .focused,.single .work:hover) #cursor,
   body:has(.contacts .highlighted) #cursor{opacity:1}
 }
 
 /* Native snap also handles keyboard navigation and interrupted swipes. */
 html.single-view{scroll-padding-block:0 var(--footer)}
-@media(pointer:coarse){html.single-view{scroll-snap-type:y mandatory}}
 .single-view main{padding-top:0;padding-bottom:var(--footer)}
 .single .work{
   --available:calc(100dvh - var(--bar) - var(--footer));
@@ -269,10 +326,17 @@ html.single-view{scroll-padding-block:0 var(--footer)}
   html.single-view{
     --single-page-height:100lvh;
     --single-visible-height:100dvh;
-    scroll-padding:0
+    overflow:hidden;scroll-padding:0
   }
-  html.single-view:is(.crossing,.swiping,.snapping){scroll-snap-type:none}
-  html.single-view.snapping{overflow:hidden}
+  /* Only the artwork scrolls. Safari keeps the header and footer on a
+     stationary page when momentum stops and snapping takes over. */
+  .single-view #gallery{
+    position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;
+    scroll-snap-type:y mandatory;scrollbar-width:none
+  }
+  .single-view #gallery::-webkit-scrollbar{display:none}
+  .single-view.crossing #gallery,.single-view #gallery:is(.swiping,.snapping){scroll-snap-type:none}
+  .single-view #gallery.snapping{overflow:hidden}
   .single-view #collection-intro,.single .work{height:var(--single-page-height)}
   .single-view #collection-intro{
     padding-bottom:calc(var(--footer) + var(--single-page-height) - var(--single-visible-height))
@@ -297,8 +361,21 @@ dialog{
   width:100%;max-width:none;height:calc(100dvh - var(--footer));max-height:none;
   z-index:4;overflow:auto;padding:0;overscroll-behavior:contain
 }
+/* Keep the toolbar inside the dialog. Only the content below it scrolls. */
+#artwork-detail{overflow:hidden}
+#artwork-detail .toolbar{position:relative}
+/* Leave the animated gallery header composited under the opaque toolbar.
+   Rebuilding it on the first frame of the return glide causes a hitch. */
+#artwork-detail[open] #art-image{will-change:transform}
+#artwork-detail[open]:not(.closing)::before{
+  content:"";position:absolute;inset:0 0 auto;height:var(--bar);background:var(--paper)
+}
+.detail-scroll{
+  height:calc(100% - var(--bar));overflow:auto;overscroll-behavior:contain;scrollbar-width:none
+}
+.detail-scroll::-webkit-scrollbar{display:none}
 .dialog-surface{
-  position:fixed;inset:0 0 var(--footer);z-index:-1;pointer-events:none;background:var(--paper);will-change:opacity
+  position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--paper);will-change:opacity
 }
 dialog[open]:not(.closing)>.dialog-surface{animation:blend-details .28s ease-out}
 dialog[open]:not(.closing) :is(.toolbar,#stage,.notes,#inspect .icon){
@@ -307,14 +384,15 @@ dialog[open]:not(.closing) :is(.toolbar,#stage,.notes,#inspect .icon){
 dialog.closing :is(.dialog-surface,.toolbar,#stage,.notes,#inspect .icon){opacity:0}
 @keyframes blend-details{from{opacity:0}}
 .toolbar{position:sticky;top:0;background:var(--paper);justify-content:center;font-size:17px}
-.toolbar .wordmark{width:min(224px,calc(var(--bar) * 3),50vw)}
-#close{position:absolute;left:var(--edge);padding:8px 0;gap:5px;font-size:15px;transition:scale .24s var(--ease)}
+.toolbar .wordmark{width:min(224px,calc(var(--controls) * 3),50vw)}
+#close{position:absolute;left:max(var(--edge),env(safe-area-inset-left,0px));padding:8px 0;gap:5px;font-size:15px;transition:scale .24s var(--ease)}
 #close .icon{transition:rotate .4s var(--ease),background .25s,color .25s;width:32px;height:32px;border-radius:50%;padding:6px}
-:root:not(.touch-input) #close:is(:hover,:focus-visible) .icon{rotate:90deg;background:var(--ink);color:var(--paper)}
+:root:not(.touch-input,.escape-input) #close:is(:hover,:focus-visible) .icon{rotate:90deg;background:var(--ink);color:var(--paper)}
+.escape-input :is(#close,#inspect,#return) .icon{transition:none}
 #close:active{scale:.9}
 article{
   display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);align-items:center;
-  gap:6vw;min-height:calc(100% - var(--bar));padding:2vh 6vw 5vh
+  gap:6vw;min-height:100%;padding:2vh 6vw 5vh
 }
 #inspect{position:relative;display:block;max-width:100%;justify-self:center;cursor:zoom-in}
 #art-image{display:block;max-width:100%;max-height:calc(93dvh - var(--bar) - var(--footer))}
@@ -322,11 +400,11 @@ article{
   position:absolute;bottom:12px;right:12px;width:36px;height:36px;padding:8px;
   border-radius:50%;background:var(--paper);box-shadow:0 2px 10px #14140d25;transition:scale .3s var(--ease)
 }
-#inspect:is(:hover,:focus-visible) .icon{scale:1.12}
+:root:not(.escape-input) #inspect:is(:hover,:focus-visible) .icon{scale:1.12}
 #viewer{overflow:hidden;user-select:none}
 #viewer .toolbar{display:grid;grid-template-columns:1fr auto 1fr}
 #return{justify-self:start;font-size:15px;padding:10px 0}
-#return:hover .icon{translate:-3px}
+:root:not(.escape-input) #return:hover .icon{translate:-3px}
 #zoom-controls{display:flex;align-items:center;justify-self:end;margin-right:-10px}
 #zoom-controls button{height:44px;min-width:42px;justify-content:center;font-size:24px}
 #zoom-controls #fit{font-variant-numeric:tabular-nums;font-size:14px;min-width:54px}
@@ -349,7 +427,7 @@ dt{opacity:.7}
 dd{margin:0}
 #description{font-size:clamp(16px,1.3vw,21px);line-height:1.5;margin:0;letter-spacing:-.015em}
 @media(max-width:760px){
-  :root{--bar:62px;--edge:5vw;--gap:9px;--logo:43px;--footer:42px}
+  :root{--controls:62px;--edge:5vw;--gap:9px;--logo:43px;--strip-height:42px}
   body{font-size:13px}
   .toolbar{font-size:16px;letter-spacing:-.02em}
   .display-controls .icon{width:19px;height:19px}
@@ -376,10 +454,9 @@ dd{margin:0}
   .display-controls button{width:32px}
   .toolbar{font-size:14px}
   :root{--logo:32px;--gap:4px}
-  #close{font-size:0}
 }
 @media(max-height:500px){
-  :root{--bar:48px;--logo:36px;--footer:32px}
+  :root{--controls:48px;--logo:36px;--strip-height:32px}
   footer{font-size:24px}
   .single .work{--image-limit:calc(var(--available) - 60px)}
   .single .caption{margin-top:6px}
@@ -392,7 +469,12 @@ dd{margin:0}
 }
 #artist .wordmark{width:min(82vw,85dvh,950px);height:auto;aspect-ratio:1870/315;margin:0}
 .artist-story{width:min(100%,1060px);display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:5vw}
-.artist-story img{width:100%;max-height:calc(var(--room) - 23dvh);object-fit:contain;display:block}
+.artist-portrait{
+  --portrait-height:calc(var(--room) - 23dvh);
+  width:min(100%,var(--portrait-height) * 20 / 27);aspect-ratio:20/27;
+  position:relative;overflow:hidden;justify-self:center;flex:none
+}
+.artist-portrait img{position:absolute;width:199%;max-width:none;height:auto;left:-47%;top:0}
 .artist-story h2{font-size:clamp(26px,min(4.5vw,6dvh),66px);margin:0;line-height:1.05}
 .artist-story p,.artist-story a{font-size:clamp(15px,min(1.5vw,2.5dvh),22px);line-height:1.4}
 .artist-story p{margin:.8em 0}
@@ -403,14 +485,14 @@ dd{margin:0}
 @media(max-width:760px) and (orientation:portrait){
   #artist{gap:2.5dvh}
   .artist-story{display:flex;flex-direction:column-reverse;text-align:center;gap:2dvh}
-  .artist-story img{max-height:clamp(86px,calc(var(--room) - 400px),34dvh)}
+  .artist-portrait{--portrait-height:clamp(86px,calc(var(--room) - 400px),34dvh)}
   .artist-story p{margin:.6em auto;max-width:35em;text-wrap:pretty}
 }
 @media(max-height:550px){
   #artist{gap:1.5dvh;padding-inline:3vw}
   #artist .wordmark{width:52dvh}
   .artist-story{grid-template-columns:1fr 1.8fr;gap:3vw}
-  .artist-story img{max-height:calc(var(--room) - 15dvh)}
+  .artist-portrait{--portrait-height:calc(var(--room) - 15dvh)}
   .artist-story p,.artist-story a{font-size:clamp(12px,3.5dvh,16px);line-height:1.25}
   .artist-story p{margin:.5em 0}
 }

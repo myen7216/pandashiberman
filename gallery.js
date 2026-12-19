@@ -1,6 +1,11 @@
-import { collections } from './artworks.js?v=b4fdc585c1c4'
-import { setupInspector } from './inspect.js?v=4913a32c5ac9'
-import { paintOver, rollBrush } from './transitions.js?v=2e9887fe53da'
+import { setupInspector } from './inspect.js?v=2c11c792bdff'
+import { paintOver, rollBrush } from './transitions.js?v=b034f8ff7977'
+
+// Local edits do not change the published asset version. Read them on each reload.
+const localPreview = ['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+const { collections } = await import(localPreview
+  ? './artworks.js?preview=' + Date.now()
+  : './artworks.js?v=864738737868')
 
 const $ = selector => document.querySelector(selector)
 const grid = $('#works')
@@ -20,11 +25,20 @@ const brush = $('#brush')
 const paints = collections.map(({slug})=>board.querySelector(`a[href="#${slug}"]`))
 let current = collections[0]
 
-// Track the actual input so an attached keyboard still gets focus indicators.
+// Escape dismisses the current control. Tab resumes visible keyboard navigation.
 document.addEventListener('pointerdown',event=>{
+  root.classList.remove('escape-input')
   root.classList.toggle('touch-input',event.pointerType==='touch')
 },true)
-document.addEventListener('keydown',()=>root.classList.remove('touch-input'),true)
+document.addEventListener('keydown',event=>{
+  if(['Shift','Alt','Control','Meta'].includes(event.key)) return
+  root.classList.remove('touch-input')
+  root.classList.toggle('escape-input',event.key==='Escape')
+  if(event.key==='Escape'){
+    document.activeElement?.blur()
+    clearHover()
+  }
+},true)
 
 function labelTheme(){
   const next = root.dataset.theme==='dark' ? 'light' : 'dark'
@@ -134,15 +148,18 @@ function endViewMotion(){
   grid.style.opacity = ''
 }
 
+const artworkTiming = {duration:370,easing:'cubic-bezier(.32,0,.14,1)'}
+
 // Keep the moving images separate from the live layout and its scroll position.
 function animateView(active, tiles, singleRect){
-  if(!singleRect.width || !tiles.some(tile=>tile.work===active)) return
+  if(!singleRect.width || !singleRect.height || !tiles.some(tile=>tile.work===active)) return
   const layer = document.createElement('div')
   layer.className = 'grid view-motion'
   layer.inert = true
   document.body.append(layer)
   const entering = view==='single'
-  const timing = {duration:360, easing:'cubic-bezier(.22,.72,.15,1)', fill:'both'}
+  const timing = entering ? {...artworkTiming,fill:'both'} :
+    {duration:360,easing:'cubic-bezier(.22,.72,.15,1)',fill:'both'}
   const frames = (small,large) => entering ? [small,large] : [large,small]
   const box = r => ({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
   for(const {work,rect} of tiles){
@@ -162,28 +179,19 @@ function animateView(active, tiles, singleRect){
       })
       continue
     }
-    tile.style.zIndex = 1
-    tile.style.transformOrigin = '0 0'
-    const destination = entering ? singleRect : rect
-    const origin = entering ? rect : singleRect
-    Object.assign(tile.style,box(destination))
-    const dx = origin.left-destination.left
-    const dy = origin.top-destination.top
-    const sx = origin.width/destination.width
-    const sy = origin.height/destination.height
-    const motion = tile.animate([
-      {transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},
-      {transform:'none'}
-    ],timing)
+    // Measure the cropped grid copy before lifting the image out of its frame.
+    const small = thumbnailPose(tile,singleRect)
+    layer.append(thumbnail)
+    Object.assign(thumbnail.style,box(singleRect),{position:'absolute',zIndex:1,objectFit:'contain'})
+    const motion = thumbnail.animate(frames(small,{transform:'none',clipPath:'inset(0px)'}),timing)
     motion.onfinish = () => {
       if(viewLayer===layer) endViewMotion()
     }
+    // The remaining caption follows the bottom-right corner of the painting.
+    const shift = `translate(${singleRect.right-rect.right}px,${singleRect.bottom-rect.bottom}px)`
+    tile.animate(frames({transform:'none'},{transform:shift}),timing)
     tile.querySelector('.caption').animate(
       [{opacity:1},{opacity:0,offset:.2},{opacity:0,offset:.7},{opacity:1}],timing)
-    // Release any extra grid crop while object-fit maintains the painting's proportions.
-    const image = tile.querySelector('img')
-    const crop = getComputedStyle(image).scale
-    if(crop!=='none') image.animate(frames({scale:crop},{scale:'1'}),timing)
   }
   grid.style.opacity = '0'
   viewLayer = layer
@@ -207,13 +215,13 @@ toggle.onclick = () => {
   const active = anchor?.work || grid.firstElementChild
   const preview = active.querySelector('.preview')
   const before = preview.getBoundingClientRect()
-  const atTop = scrollY<5 && active===grid.firstElementChild
+  const atTop = galleryScroller().scrollTop<5 && active===grid.firstElementChild
   setView(entering?'single':'grid')
   lastSingle = active
   singleAnchor = active
   try { localStorage.setItem('pandaView',view) } catch {}
   if(atTop){
-    window.scrollTo(0,0)
+    galleryScroller().scrollTop = 0
     singleAnchor = intro
   }
   else active.scrollIntoView({block:entering?'start':'center',behavior:'instant'})
@@ -229,17 +237,27 @@ function sizeThumbnail(image){
 }
 
 // Collection rendering and responsive artwork previews.
+function artworkUrl(work, width){
+  const version = work.version ? '?v='+work.version : ''
+  if(width && width < work.width){
+    return `art/preview/${work.id}-${width}.${work.framed ? 'svg' : 'webp'}${version}`
+  }
+  return `art/${work.id}.${work.framed ? 'svg' : 'jpg'}${version}`
+}
+
 function renderCollection(){
   endViewMotion()
   lastSingle = null
   cancelSettle()
   clearHover()
   intro.dataset.collection = current.slug
+  const cover = current.works[0]
+  intro.dataset.cover = cover?.id ?? ''
+  intro.style.setProperty('--intro-art', cover ? `url("${artworkUrl(cover,960)}")` : 'none')
   intro.querySelector('h1 span').textContent = current.name
   intro.querySelector('p').textContent = current.description
   $('#see-gallery').setAttribute('aria-label','Scroll to the '+current.name+' gallery')
   grid.setAttribute('aria-label',current.name)
-  backGallery.href = `#${current.slug}`
   grid.replaceChildren(...current.works.map(work => {
     const b = document.createElement('button')
     b.className = 'work'
@@ -256,19 +274,22 @@ function renderCollection(){
     thumbnail.decoding = 'async'
     sizeThumbnail(thumbnail)
     const previews = [480,960].filter(width=>width<work.width)
-      .map(width=>`art/preview/${work.id}-${width}.webp ${width}w`)
-    const original = `art/${work.id}.jpg`
+      .map(width=>`${artworkUrl(work,width)} ${width}w`)
+    const original = artworkUrl(work)
     if(previews.length) thumbnail.srcset = [...previews,`${original} ${work.width}w`].join(', ')
     thumbnail.src = original
     b.onclick = () => detail(work,b)
     return b
   }))
   singleAnchor = intro
-  window.scrollTo(0,0)
+  galleryScroller().scrollTop = 0
 }
 
 // Single view uses the same page boundaries for touch, wheel and trackpad.
 const touchScroll = matchMedia('(pointer:coarse)')
+function galleryScroller(){
+  return touchScroll.matches && root.classList.contains('single-view') ? gallery : document.scrollingElement
+}
 let singleAnchor, wheelStart = null, settleTimer, snapFrame
 let swipeStart = null
 function cancelSettle(){
@@ -277,7 +298,7 @@ function cancelSettle(){
   clearTimeout(settleTimer)
   wheelStart = null
   swipeStart = null
-  root.classList.remove('swiping','snapping')
+  gallery.classList.remove('swiping','snapping')
 }
 function singleItem(index){
   return index===0 ? intro : grid.children[index-1]
@@ -289,12 +310,14 @@ function snapToItem(item,touch=false){
   const start = performance.now()
   // Measure after the compositor delivers the last frame of a fast flick.
   snapFrame = requestAnimationFrame(firstFrame=>{
-    const from = scrollY, distance = item.getBoundingClientRect().top
-    const duration = touch ? Math.min(140,60+Math.abs(distance)/4) : 180
+    const scroller = galleryScroller()
+    const from = scroller.scrollTop, distance = item.getBoundingClientRect().top
+    // Give a full swipe 350 ms, but finish small corrections sooner to avoid drift.
+    const duration = touch ? Math.min(350,60+Math.abs(distance)) : 180
     function snap(now){
       const t = reduced.matches ? 1 : Math.min(1,Math.max(0,(now-start)/duration))
       const progress = touch ? t*(1.6-.6*t) : 1-(1-t)**3
-      window.scrollTo({top:from+distance*progress,behavior:'instant'})
+      scroller.scrollTo({top:from+distance*progress,behavior:'instant'})
       if(t<1) snapFrame = requestAnimationFrame(snap)
       else cancelSettle()
     }
@@ -308,23 +331,23 @@ window.addEventListener('touchstart',e=>{
   if(e.touches.length!==1) return cancelSettle()
   if(!touchScroll.matches || view!=='single' || gallery.hidden || !entrance.hidden ||
      modal.open || window.visualViewport?.scale>1) return
-  swipeStart = scrollY
+  swipeStart = gallery.scrollTop
 },{passive:true})
 window.addEventListener('touchmove',()=>{
-  if(swipeStart!==null) root.classList.add('swiping')
+  if(swipeStart!==null) gallery.classList.add('swiping')
 },{passive:true})
 window.addEventListener('touchcancel',cancelSettle,{passive:true})
 window.addEventListener('touchend',()=>{
   if(swipeStart===null) return
   const start = swipeStart
   swipeStart = null
-  const delta = scrollY-start
+  const delta = gallery.scrollTop-start
   if(Math.abs(delta)<1) return cancelSettle()
   const height = grid.firstElementChild.getBoundingClientRect().height
   const step = Math.abs(delta)>Math.min(60,height*.1) ? Math.sign(delta) : 0
   const target = Math.round(start/height)+step
   singleAnchor = singleItem(Math.max(0,Math.min(target,grid.childElementCount)))
-  root.classList.add('snapping')
+  gallery.classList.add('snapping')
   snapToItem(singleAnchor,true)
 },{passive:true})
 
@@ -370,7 +393,7 @@ window.addEventListener('resize',()=>{
   singleAnchor?.scrollIntoView({block:'center',behavior:'instant'})
 })
 window.addEventListener('pointerdown',()=>{
-  if(root.classList.contains('snapping')) singleAnchor.scrollIntoView({block:'start',behavior:'instant'})
+  if(gallery.classList.contains('snapping')) singleAnchor.scrollIntoView({block:'start',behavior:'instant'})
   cancelSettle()
 },{passive:true})
 
@@ -381,7 +404,7 @@ function clearHover(){
   candidate = null
 }
 function highlightAtPointer(){
-  if(!entrance.hidden || !mouse || view!=='grid' || modal.open || grid.classList.contains('scrolling')) return
+  if(root.classList.contains('escape-input') || !entrance.hidden || !mouse || view!=='grid' || modal.open || grid.classList.contains('scrolling')) return
   const work = document.elementFromPoint(mouse.x,mouse.y)?.closest('.work')
   if(work===candidate) return
   clearHover()
@@ -404,6 +427,8 @@ function trackContact(){
 }
 document.addEventListener('pointermove',e=>{
   if(e.pointerType!=='mouse') return
+  // Browsers may emit a stationary pointer event when a dialog disappears.
+  if(e.movementX || e.movementY) root.classList.remove('escape-input')
   mouse = {x:e.clientX,y:e.clientY}
   if(e.target.closest('.contacts a')){
     if(!highlightedContact) trackContact()
@@ -464,6 +489,7 @@ function showDialog(dialog){
 function finishDialog(dialog){
   setBackgroundInert(dialog,false)
   dialog.close()
+  if(root.classList.contains('escape-input')) document.activeElement?.blur()
   dialog.classList.remove('closing')
 }
 
@@ -492,20 +518,11 @@ function positionLabel(x,y,link){
 }
 grid.onpointermove = e => positionLabel(e.clientX,e.clientY)
 
-// Reconstruct the visible grid crop on the full image, then open it out
-// as the painting travels to its final position without stretching.
-let activeTile
-function blendArtwork(tile,image,returning=false){
-  // Start an interrupted opening from its current crop, but measure the
-  // destination without transforms in case the viewport or dialog scrolled.
-  const style = getComputedStyle(image)
-  const full = {transform:style.transform,clipPath:style.clipPath==='none'?'inset(0px)':style.clipPath}
-  for(const animation of image.getAnimations()) animation.cancel()
+// Both ways of expanding a thumbnail reveal the crop without stretching the art.
+function thumbnailPose(tile,dest){
   const thumb = tile.querySelector('img')
   const frame = tile.querySelector('.preview').getBoundingClientRect()
   const source = thumb.getBoundingClientRect()
-  const dest = image.getBoundingClientRect()
-  if(!dest.width || !dest.height || !source.width) return
   const fit = getComputedStyle(thumb).objectFit==='cover' ? Math.max : Math.min
   const scale = fit(source.width/dest.width,source.height/dest.height)
   const dx = source.x+source.width/2, dy = source.y+source.height/2
@@ -513,13 +530,26 @@ function blendArtwork(tile,image,returning=false){
   const crop = [inset(dest.height,dy-frame.top),inset(dest.width,frame.right-dx),
     inset(dest.height,frame.bottom-dy),inset(dest.width,dx-frame.left)]
   const x = dx-dest.left-dest.width/2, y = dy-dest.top-dest.height/2
-  const small = {
+  return {
     transform:`translate(${x}px,${y}px) scale(${scale})`,
     clipPath:`inset(${crop.join(' ')})`
   }
-  const timing = {duration:370,easing:'cubic-bezier(.32,0,.14,1)'}
-  thumb.animate([{opacity:0},{opacity:0}],timing)
-  return image.animate(returning ? [full,small] : [small,full],timing)
+}
+
+let activeTile, thumbnailFade
+function blendArtwork(tile,image,returning=false){
+  // Start an interrupted opening from its current crop, but measure the
+  // destination without transforms in case the viewport or dialog scrolled.
+  const style = getComputedStyle(image)
+  const full = {transform:style.transform,clipPath:style.clipPath==='none'?'inset(0px)':style.clipPath}
+  for(const animation of image.getAnimations()) animation.cancel()
+  const dest = image.getBoundingClientRect()
+  if(!dest.width || !dest.height) return
+  const small = thumbnailPose(tile,dest)
+  // A quick close can finish before the opening animation would have ended.
+  thumbnailFade?.cancel()
+  thumbnailFade = tile.querySelector('img').animate([{opacity:0},{opacity:0}],artworkTiming)
+  return image.animate(returning ? [full,small] : [small,full],artworkTiming)
 }
 
 function detail(work,tile){
@@ -531,6 +561,7 @@ function detail(work,tile){
   const fullSize = new URL(thumb.src,location.href).href
   image.src = thumb.currentSrc || fullSize
   image.dataset.id = work.id
+  image.dataset.original = thumb.getAttribute("src")
   image.alt = work.title
   $('#art-title').textContent = work.title
   $('#created').textContent = work.created || 'Not recorded'
@@ -538,7 +569,7 @@ function detail(work,tile){
   $('#photographed').textContent = work.photographed || 'Not recorded'
   $('#description').textContent = work.description
   showDialog(modal)
-  modal.scrollTop = 0
+  modal.querySelector('.detail-scroll').scrollTop = 0
   const glide = reduced.matches ? null : blendArtwork(tile,image)
   if(image.src!==fullSize){
     const original = new Image()
@@ -556,11 +587,13 @@ async function closeDialog(dialog,glide){
   if(reduced.matches) return finishDialog(dialog)
   const layers = [...dialog.querySelectorAll('.dialog-surface,.toolbar,.notes,#inspect .icon,#stage')]
     .map(el=>({el,opacity:getComputedStyle(el).opacity}))
-  dialog.classList.add('closing')
+  // Measure the return position before changing the dialog's styles.
   const motion = glide?.()
+  dialog.classList.add('closing')
   const fades = layers.map(({el,opacity})=>{
     const notes = el.classList.contains('notes')
-    const duration = motion && el.classList.contains('dialog-surface') ? 300 : 190
+    const surface = motion && el.classList.contains('dialog-surface')
+    const duration = surface ? 300 : 190
     return el.animate([{opacity},{opacity:0}],{
       duration:notes ? 100 : duration,easing:notes ? 'ease-out' : 'ease-in-out',fill:'both'
     })
@@ -580,14 +613,16 @@ function dismiss(){
 $('#close').onclick = dismiss
 modal.oncancel = e => { e.preventDefault();dismiss() }
 document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape' || !modal.open) return
+  if(e.key!=='Escape' || (!modal.open && (artist.hidden || !entrance.hidden))) return
   e.preventDefault()
+  if(e.repeat) return
   if(viewerDialog.open) closeDialog(viewerDialog)
-  else dismiss()
+  else if(modal.open) dismiss()
+  else backGallery.click()
 })
 
 // Render the route and coordinate its transition.
-let stopTransition
+let stopTransition, galleryReturn
 function route(animate=true){
   stopTransition?.()
   const category = collections.find(({slug})=>location.hash===`#${slug}`)
@@ -597,6 +632,11 @@ function route(animate=true){
   const showArtist = about || (wasArtist && !category)
   const opening = Boolean(category) || about
   const wasHome = root.classList.contains('landing')
+  if(about){
+    // The palette starts a new visit. Only the gallery wordmark has a place to resume.
+    galleryReturn = wasHome ? null : {category:current,top:galleryScroller().scrollTop}
+    backGallery.href = galleryReturn ? '#'+current.slug : '#all-works'
+  }
   cancelSettle()
   endViewMotion()
   clearHover()
@@ -618,8 +658,11 @@ function route(animate=true){
   }else if(category){
     current = category
     setView(view)
-    renderCollection()
+    if(wasArtist && galleryReturn?.category===category){
+      galleryScroller().scrollTo({top:galleryReturn.top,behavior:'instant'})
+    }else renderCollection()
   }
+  if(!about) galleryReturn = null
 
   function finish(){
     stopTransition = null
@@ -629,10 +672,10 @@ function route(animate=true){
     if(!opening) root.classList.remove('single-view')
     if(!opening || wasHome){
       // A palette visit starts a fresh collection view, even after a swipe.
-      window.scrollTo({top:0,behavior:'instant'})
+      galleryScroller().scrollTo({top:0,behavior:'instant'})
     }
     board.inert = false
-    if(animate){
+    if(animate && !root.classList.contains('escape-input')){
       const target = about ? backGallery : opening ? browse : paints[collections.indexOf(current)]
       target.focus({preventScroll:true})
     }
@@ -662,7 +705,7 @@ function route(animate=true){
   board.inert = true
   if(opening){
     stopTransition = about ? rollBrush(entrance,brush,finish) : paintOver(current.paint,()=>{
-      window.scrollTo({top:0,behavior:'instant'})
+      galleryScroller().scrollTo({top:0,behavior:'instant'})
       entrance.hidden = true
     },finish,reduced)
     return
@@ -684,8 +727,7 @@ function route(animate=true){
 }
 $('#see-gallery').onclick = () => {
   const target = view==='single' ? grid.firstElementChild : grid
-  const instant = reduced.matches || (view==='single' && touchScroll.matches)
-  target?.scrollIntoView({block:'start',behavior:instant?'instant':'smooth'})
+  target?.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'})
 }
 logo.onclick = () => {
   history.pushState(null,'',location.pathname+location.search)

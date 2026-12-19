@@ -66,9 +66,9 @@ export function setupInspector(showDialog,closeDialog){
 
     // Use the preview immediately and swap in original pixels once decoded.
     const id = source.dataset.id
-    if(!['5960','5962','5968','5972','5984','5987'].includes(id)){
+    if(!['5960','5962','5968','5978','5972','5984','5987'].includes(id)){
       const original = new Image()
-      original.src = 'art/large/'+id+'.jpg'
+      original.src = source.dataset.original.replace('art/','art/large/')
       try {
         await original.decode()
         if(viewer.open && source.dataset.id===id) image.src = original.src
