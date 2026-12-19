@@ -200,13 +200,16 @@ footer:focus-within .contacts a:focus-visible{outline-offset:-3px}
   margin-inline:calc(-1 * var(--edge));padding-inline:var(--edge)
 }
 #collection-intro::before{
-  content:"";position:absolute;inset:-4vmax;z-index:-1;pointer-events:none;
+  /* The mobile single-view snap area extends under the footer. Size the art to the visible intro in both views. */
+  --bleed:4vmax;
+  content:"";position:absolute;inset:calc(-1 * var(--bleed)) calc(-1 * var(--bleed)) auto;
+  height:calc(100dvh - var(--footer) + 2 * var(--bleed));z-index:-1;pointer-events:none;
   background:var(--intro-art,none) center 46% / cover no-repeat;
   filter:blur(clamp(10px,1.5vmax,26px));opacity:.6;
   mask-image:linear-gradient(black 25%,#0009 62%,#0007 80%,black)
 }
 /* Keep the photographed paper edges outside the intro. */
-#collection-intro:is([data-cover="5983"],[data-cover="5972"])::before{inset:-16vmax}
+#collection-intro:is([data-cover="5983"],[data-cover="5972"])::before{--bleed:16vmax}
 :root[data-theme="dark"] #collection-intro::before{opacity:.48;filter:blur(clamp(10px,1.5vmax,26px)) brightness(.65)}
 /* Collections and artwork layouts */
 #gallery{padding-top:0}
